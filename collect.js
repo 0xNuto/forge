@@ -1,3 +1,7 @@
+import {tokenize} from './matching.js'
+import {readPools,collectPairs,trackDepth} from './pairs.js'
+import {applyPrimary,crossCheck,dexDiscovery,loadDiscovery,dedupeDiscovery} from './dexscreener.js'
+export const chains={solana:['SOL','Solana','#a284ff'],eth:['ETH','Ethereum','#7ba1ff'],bsc:['BNB','BSC','#f4c444'],base:['BASE','Base','#387aff'],arbitrum:['ARB','Arbitrum','#53bdf8'],avax:['AVAX','Avalanche','#ff646c'],polygon_pos:['POL','Polygon','#b473ff'],'sui-network':['SUI','Sui','#63d6fa'],optimism:['OP','Optimism','#fa4576']}
 export async function refresh(env,job,state){
 async function mon(path,body){
  const key=env.MONID_KEY;if(!key)throw Error()
@@ -69,6 +73,7 @@ if(job==='social'){
  try{
  let rows=await fn()
  if(!rows.length)throw Error()
+ for(const item of rows)item.normal=' '+tokenize(item.name).join(' ').toLowerCase()+' '
  state.sources[name]={at:Date.now(),tried:Date.now(),rows}
  }catch{state.sources[name]={...old,tried:Date.now(),error:true}}
  }
@@ -76,37 +81,49 @@ if(job==='social'){
  return state
 }
 let board=state
-const chains={solana:['SOL','Solana','#a284ff'],eth:['ETH','Ethereum','#7ba1ff'],bsc:['BNB','BSC','#f4c444'],base:['BASE','Base','#387aff'],arbitrum:['ARB','Arbitrum','#53bdf8'],avax:['AVAX','Avalanche','#ff646c'],polygon_pos:['POL','Polygon','#b473ff'],'sui-network':['SUI','Sui','#63d6fa'],optimism:['OP','Optimism','#fa4576']}
- let rows=[]
- for(let [chain,[symbol,name,color]] of Object.entries(chains)){
- try{
- let a=await fetch('https://api.geckoterminal.com/api/v2/networks/'+chain+'/trending_pools?include=base_token',{signal:AbortSignal.timeout(8000)})
- if(!a.ok)throw Error()
- let {data,included=[]}=await a.json()
- if(!data.length)throw Error()
- let stats=['m5','h1','h6','h24'].map((key,i)=>{
- let v=0,b=0,s=0,t=0,n=0,ct=0
- for(let {attributes:p} of data){
- let x=p.transactions[key]
- v+=Number(p.volume_usd[key]||0);b+=x.buys;s+=x.sells
- if(x.unique_traders!=null){t+=x.unique_traders;ct++}
- if(Date.parse(p.pool_created_at)>Date.now()-[5,60,360,1440][i]*60000)n++
+const localDiscovery=env.localDiscovery?dexDiscovery(chains,fetch,env.GMGN_API_KEY).catch(()=>null):null
+
+ const rows=[],newFeeds=[]
+ const other=Object.keys(chains).filter(c=>c!=='solana')
+ const offset=Math.floor(Date.now()/180000)*2%other.length
+ const selected=new Set(['solana',other[offset],other[offset+1]])
+ let lastCall=0
+ async function paced(chain,feed){
+  const remaining=5200-(Date.now()-lastCall)
+  if(remaining>0)await new Promise(resolve=>setTimeout(resolve,remaining))
+  lastCall=Date.now()
+  return readPools(chain,feed)
  }
- return {v,b,s,t:ct===data.length?t:null,n}
- })
- let pools=data.flatMap(p=>{
- const v=p.attributes,id=p.relationships?.base_token?.data?.id
- const t=included.find(x=>x.id===id)?.attributes
- const address=t?.address||id?.slice(chain.length+1)
- if(!address||!/^\w+$/.test(address)||!/^\w+$/.test(v.address))return []
- const ticker=t?.symbol||v.name.split(' / ')[0]
- return [{address,ticker,name:t?.name||ticker,pool:v.address,dex:p.relationships?.dex?.data?.id||'',depth:v.reserve_in_usd,cap:v.market_cap_usd,vol:v.volume_usd,change:v.price_change_percentage}]
- })
- rows.push({chain,symbol,name,color,pools,stats,size:data.length})
- }catch{console.log('Board unavailable',chain)}
- await new Promise(r=>setTimeout(r,4200))
+ for(const [chain,[symbol,name,color]] of Object.entries(chains)){
+  let pools=[],fresh=[]
+  if(selected.has(chain)){
+   try{fresh=await paced(chain,'new_pools');newFeeds.push(chain)}catch{}
+  }
+  try{pools=await paced(chain,'trending_pools')}catch{}
+  const row={chain,symbol,name,color,pools,sampledAt:Date.now()}
+  if(pools.length)await crossCheck(row)
+  const additions=await collectPairs(chain,pools,fresh,board.rows.find(r=>r.chain===chain),Date.now())
+  pools.push(...additions)
+  if(!pools.length)continue
+  row.size=pools.length
+  row.stats=['m5','h1','h6','h24'].map(w=>({t:pools.every(p=>p.tx?.[w]?.unique_traders!=null)?pools.reduce((v,p)=>v+Number(p.tx[w].unique_traders),0):null}))
+  rows.push(row)
  }
- if(rows.length)board={rows,at:Date.now(),older:board.prev,olderAt:board.prevAt,prev:board.rows.map(({symbol,stats,chain,name,pools})=>({symbol,stats,chain,name,pools:pools?.map(({address,pool,ticker,name,vol})=>({address,pool,ticker,name,vol}))})),prevAt:board.at}
+ const extra=await (localDiscovery||loadDiscovery(env.MEMORY))
+ const dex=extra&&Date.now()-extra.at<600000?dedupeDiscovery(extra,rows):undefined
+ applyPrimary(rows,dex)
+ trackDepth(rows,dex,board,Date.now())
+ const peaks=new Map()
+ for(const r of [...board.rows,...(board.dex?.rows||[]),...rows,...(dex?.rows||[])]){
+  for(const t of r.pools){
+   const id=r.chain+':'+t.address
+   const cap=Number(t.peakCap||t.cap)
+   if(cap>0&&Number.isFinite(cap))peaks.set(id,Math.max(peaks.get(id)||0,cap))
+  }
+ }
+ for(const r of [...rows,...(dex?.rows||[])])for(const t of r.pools)t.peakCap=peaks.get(r.chain+':'+t.address)
+ const compact=list=>list?.map(({symbol,stats,chain,name,pools})=>({symbol,stats,chain,name,pools:pools?.map(({address,pool,ticker,name,vol})=>({address,pool,ticker,name,vol}))}))
+ if(rows.length||dex?.rows.length)board={rows,dex,newFeeds,at:Date.now(),older:board.prev,olderDex:board.prevDex,olderAt:board.prevAt,prev:compact(board.rows),prevDex:compact(board.dex?.rows),prevAt:board.at}
  board.tried=Date.now()
 
 return board

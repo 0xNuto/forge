@@ -200,3 +200,225 @@ test('AI themes validate IDs, expire, and only spend once per four-hour slot',as
  assert.equal(narratives(board,'m5').length,0)
  db.close()
 })
+
+import {crossCheck} from './dexscreener.js'
+import {discover} from './matching.js'
+test('DEX Screener checks pool, chain and either token with chain-specific casing',async()=>{
+ const row={chain:'eth',pools:[{pool:'0xAb',address:'0xCD'},{pool:'0x12',address:'0x34'}]}
+ const pair={chainId:'ethereum',pairAddress:'0xab',quoteToken:{address:'0xcd'},volume:{m5:0,h1:null,h6:-1,h24:88}}
+ let url
+ await crossCheck(row,async u=>{
+  url=u
+  return Response.json({pairs:[pair,{...pair,volume:{m5:500}},{...pair,pairAddress:'0x12'},{...pair,pairAddress:'0x12',chainId:'base',baseToken:{address:'0x34'}}]})
+ })
+ assert.equal(url,'https://api.dexscreener.com/latest/dex/pairs/ethereum/0xab,0x12')
+ assert.equal(row.validation.matched,1)
+ assert.deepEqual(row.pools[0].screener.volume,{m5:0,h24:88})
+ row.chain='solana'
+ await crossCheck(row,async()=>Response.json({pairs:[{...pair,chainId:'solana'}]}))
+ assert.equal(row.validation.matched,0)
+ assert.equal(row.pools[0].screener,undefined)
+})
+test('failed cross-checks preserve rankings and incomplete windows remain unverified',async()=>{
+ const a=token('Mint Raven','aa',100),b=token('Mint Hawk','bb',50)
+ const row=chain('solana',[a,b,{...a,pool:'cc',vol:{m5:15}}])
+ const res=[a,b,row.pools[2]].map((p,i)=>({chainId:'solana',pairAddress:p.pool,baseToken:{address:p.address},volume:[{m5:110},{m5:0},{h1:10}][i]}))
+ await crossCheck(row,async()=>Response.json({pairs:res}))
+ const [g]=discover([row],'m5')
+ assert.equal(g.v,165)
+ assert.deepEqual(g.validation,{total:3,checked:2,gecko:150,screener:110,divergent:1})
+ assert.deepEqual(groups({rows:[row]},0,'All')[0].validation,g.validation)
+ await crossCheck(row,async()=>new Response('',{status:429}))
+ assert.equal(row.validation.status,'rate limited')
+ assert.equal(discover([row],'m5')[0].validation.checked,0)
+ await crossCheck(row,async()=>{throw Error('timeout')})
+ assert.equal(row.validation.status,'unavailable')
+ assert.equal(discover([row],'m5')[0].v,165)
+})
+
+import {dexDiscovery,dedupeDiscovery,saveDiscovery,loadDiscovery} from './dexscreener.js'
+import {researchBoard} from './matching.js'
+import {chains} from './collect.js'
+test('independent profiles, takeovers and paid boosts resolve active pairs without polluting chain totals',async()=>{
+ const signal=(tokenAddress,chainId='solana')=>({chainId,tokenAddress})
+ const pair=(address,pairAddress,depth,v,chainId='solana')=>({chainId,pairAddress,baseToken:{address,symbol:address,name:'Mint '+address},liquidity:{usd:depth},volume:{h24:v}})
+ const api=async url=>{
+  if(url.includes('recent-updates'))throw Error('timeout')
+  if(url.includes('community-takeovers'))return Response.json([signal('0xCD','ethereum')])
+  if(url.includes('token-boosts'))return Response.json([signal('Raven')])
+  if(url.includes('token-profiles'))return Response.json(['Raven','Hawk','Cat','Zero'].map(a=>signal(a)))
+  if(url.includes('ethereum'))return Response.json([pair('0xcd','0x12',1,20,'ethereum')])
+  return Response.json([pair('Raven','a',9,20),pair('Raven','b',22,9),pair('Cat','c',1,5),pair('Hawk','d',1,6),pair('Zero','e',0,0),pair('unknown','x',1,20)])
+ }
+ const d=await dexDiscovery(chains,api)
+ assert.equal(d.feeds,4)
+ const rows=[chain('solana',[{...token('Mint Hawk','Hawk'),pool:'c'}]),chain('eth',[token('Mint Ether','0xCD')])]
+ dedupeDiscovery(d,rows)
+ assert.equal(d.rows.length,1)
+ assert.equal(d.rows[0].pools.length,1)
+ assert.equal(d.rows[0].pools[0].pool,'b')
+ assert.equal(d.rows[0].pools[0].boosted,true)
+ assert.ok(rows[1].pools[0].origins.includes('Community takeover'))
+ const b=researchBoard({rows,dex:d})
+ assert.equal(rows[0].pools.length,1)
+ assert.equal(discover([b.rows[0]],'h24')[0].v,109)
+ assert.equal(researchBoard({rows:[],dex:d}).rows[0].pools[0].ticker,'Raven')
+})
+test('discovery batches stay within 30 addresses and a failed refresh preserves D1 data',async()=>{
+ const db=new DatabaseSync(':memory:')
+ const memory={prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args)}}}
+ let feed=0
+ const lengths=[]
+ await saveDiscovery(memory,chains,async url=>{
+  if(url.includes('/tokens/v1/')){
+   lengths.push(url.split('/').pop().split(',').length)
+   return Response.json([])
+  }
+  return Response.json(Array.from({length:30},()=>({chainId:'solana',tokenAddress:'test'+feed++})))
+ })
+ assert.deepEqual(lengths,[30,30,30,30,30])
+ const previous=await loadDiscovery(memory)
+ assert.equal(previous.requested,5)
+ await saveDiscovery(memory,chains,async()=>{throw Error('offline')})
+ assert.deepEqual(await loadDiscovery(memory),previous)
+ db.close()
+})
+test('a DEX-only snapshot survives the public feed fallback and contributes to narrative research',async()=>{
+ const now=Date.now()
+ const extra=[chain('Base',[token('Ice Rocket','x'),token('Ice Cloud','y')])]
+ const board={rows:[],at:now,dex:{at:now,rows:extra}}
+ const env={FEEDS:{get:async k=>k==='board'?JSON.stringify(board):null},ASSETS:{fetch:async()=>Response.json({board:{rows:[]},sources:{},volume:{}})}}
+ const res=await worker.fetch(new Request('https://forge.alnuto.site/feeds'),env,{})
+ const {discovery}=await res.json()
+ assert.deepEqual(discovery.board,board)
+ assert.equal(groups(discovery.board,3,'Base')[0].v,200)
+ assert.equal(analyze(researchBoard(board),{},parse(''),now).count,1)
+ assert.equal(board.rows.length,0)
+})
+
+import {gmgnTrending} from './gmgn.js'
+import {applyPrimary} from './dexscreener.js'
+test('DEX Screener wins per metric, including zeroes, while GT remains comparable',async()=>{
+ const p={...token('Blue Lake','aaa'),tx:{m5:{buys:1,sells:2}},depth:15,change:{m5:20}}
+ const r=chain('solana',[p,token('Blue Star','bbb')])
+ await crossCheck(r,async()=>Response.json({pairs:[{chainId:'solana',pairAddress:'aaa',baseToken:{address:'aaa'},priceChange:{m5:0},liquidity:{usd:100},txns:{m5:{buys:12,sells:3}},volume:{h24:70,m5:0}}]}))
+ const extra={rows:[chain('solana',[{...token('Blue Leaf','ccc'),dexSource:'solana'}])]}
+ applyPrimary([r],extra)
+ assert.equal(p.vol.m5,0)
+ assert.equal(p.change.m5,0)
+ assert.equal(p.depth,100)
+ assert.equal(r.stats[0].b,12)
+ assert.equal(r.stats[0].v,10)
+ assert.equal(r.stats[3].v,170)
+ assert.equal(p.geckoVol.h24,100)
+ const merged=researchBoard({rows:[r],dex:extra})
+ assert.equal(merged.rows[0].stats[3].v,270)
+ const [theme]=discover(merged.rows,'h24')
+ assert.equal(theme.v,270)
+ assert.deepEqual(theme.validation,{gecko:100,screener:70,total:3,checked:1,divergent:1})
+})
+test('GMGN read-only rankings use bounded requests and never leak keys',async()=>{
+ const requests=[],secret='mock-key-value'
+ const result=await gmgnTrending(secret,async(url,init)=>{
+  const u=new URL(url)
+  requests.push(u)
+  assert.equal(init.headers['X-APIKEY'],secret)
+  assert.equal(u.pathname,'/v1/market/rank')
+  assert.equal(u.searchParams.get('interval'),'1h')
+  assert.ok(u.searchParams.has('client_id'))
+  if(requests.length===2)return new Response('',{status:429})
+  return Response.json({code:0,data:{rank:[{address:'TestMint'}]}})
+ },async()=>{})
+ assert.equal(requests.length,2)
+ assert.equal(result.status.state,'rate limited')
+ assert.deepEqual(result.items,[{chainId:'solana',tokenAddress:'TestMint'}])
+ assert.ok(!JSON.stringify(result).includes(secret))
+ assert.equal((await gmgnTrending(null)).status.state,'not configured')
+})
+test('GMGN-only discovery resolves through DEX Screener and records provenance',async()=>{
+ let calls=0
+ const api=async url=>{
+  if(url.startsWith('https://openapi.gmgn.ai/')){
+   if(++calls===2)return new Response('',{status:403})
+   return Response.json({code:0,data:{rank:[{address:'IceMint'}]}})
+  }
+  if(url.includes('tokens/v1/solana/IceMint'))return Response.json([{chainId:'solana',pairAddress:'First',baseToken:{address:'IceMint',name:'Ice King'},volume:{h24:9}}])
+  return Response.json([])
+ }
+ const d=await dexDiscovery(chains,api,'dummy')
+ assert.equal(d.gmgn.count,1)
+ assert.deepEqual(d.rows[0].pools[0].origins,['GMGN trending · 1h'])
+ assert.equal(d.rows[0].pools[0].vol.h24,9)
+})
+
+import {trackDepth,collectPairs,readPools} from './pairs.js'
+test('new-pool feed deduplicates addresses, preserves pool time and refreshes prior pools without stale volume',async()=>{
+ const now=Date.now()
+ const item={attributes:{address:'0xAA',pool_created_at:new Date(now-60000).toISOString(),volume_usd:{m5:'90'},reserve_in_usd:'2000',name:'Mint / ETH'},relationships:{base_token:{data:{id:'eth_0x01'}}}}
+ const list=await readPools('eth','new_pools',async u=>{
+  assert.ok(u.includes('/eth/new_pools?'))
+  return Response.json({data:[item,item]})
+ })
+ assert.equal(list.length,1)
+ assert.equal(list[0].created,now-60000)
+ const prior={pools:[{...list[0],pool:'0xFF',address:'0x02'}]}
+ const refreshed=await collectPairs('eth',[{pool:'0xaa'}],list,prior,now,async()=>Response.json({pairs:[{chainId:'ethereum',pairAddress:'0xff',baseToken:{address:'0x02'},volume:{m5:3}}]}))
+ const row=chain('eth',refreshed)
+ applyPrimary([row],null,now)
+ assert.equal(row.pools.length,1)
+ assert.equal(row.pools[0].vol.m5,3)
+ assert.equal(row.stats[0].n,1)
+ assert.equal(row.pools[0].depth,undefined)
+ assert.deepEqual(await collectPairs('eth',[],[],prior,now,async()=>new Response('',{status:429})),[])
+})
+test('liquidity deltas require matching chain, pool, asset, provider and consecutive time',()=>{
+ const now=Date.now(),pool={...token('Moon Cat','x'),depth:200}
+ const prev={rows:[chain('SOL',[{...pool,depthAt:now-180000,depthProvider:'DEX Screener'}])]}
+ const check=(props={},net='SOL',at=now)=>{
+  const t={...pool,dexDepth:true,depth:150,...props}
+  trackDepth([chain(net,[t])],null,prev,at)
+  return t
+ }
+ assert.equal(check().depthPct,-25)
+ assert.equal(check({depth:0}).depthPct,-100)
+ assert.equal(check({pool:'y'}).depthPct,undefined)
+ assert.equal(check({address:'y'}).depthPct,undefined)
+ assert.equal(check({dexDepth:false}).depthPct,undefined)
+ assert.equal(check({},'Base').depthPct,undefined)
+ assert.equal(check({},'SOL',now+1200000).depthPct,undefined)
+})
+test('early clusters require distinct names, recent dates, positive depth and recent volume',()=>{
+ const at=Date.now()
+ const fresh=(name,id)=>({...token(name,id),depth:3000,created:at-900000,depthDelta:1000})
+ const a=fresh('Moon Cat','a'),b=fresh('Moon Fox','b')
+ const theme=other=>narratives({at,rows:[chain('SOL',[a,other])]},'h24')[0]
+ assert.equal(theme(b).early.names,2)
+ assert.equal(theme(b).early.volume5m,20)
+ assert.equal(theme(b).liquidity.pct,50)
+ for(const change of [{created:at+1},{created:at-3600000},{created:null},{depth:0},{vol:{m5:0,h24:200}}])assert.equal(theme({...b,...change}).early,undefined)
+ const board={at,rows:[chain('SOL',[a,b,{...fresh('Moon Sun','c'),created:at-7200000}])]}
+ assert.equal(groups(board,3,'All')[0].early.label,'Fresh activity')
+ assert.equal(analyze(board,{},parse(''),at).findings[0].signals.early.contracts,2)
+})
+
+import {prepareIndex,cachedBoard} from './indexes.js'
+test('scheduled index preserves scan evidence and drops stale or incompatible snapshots',async()=>{
+ const db=new DatabaseSync(':memory:')
+ const memory={prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})}},batch:qs=>qs.map(q=>q.run())}
+ const at=Date.now()
+ const rows=n=>[chain('Solana',['Frost Kite','Frost Glow','Frost Star'].map((name,i)=>({...token(name,'p'+i),vol:{h24:n+i,m5:1},created:at-700000,depth:1800})))]
+ let raw
+ const env={MEMORY:memory,FEEDS:{get:()=>raw}}
+ for(const [i,n] of [1,2,4].entries()){
+  raw={at:at-(2-i)*180000,rows:rows(n),prev:raw?.rows,prevAt:raw?.at,older:raw?.prev,olderAt:raw?.prevAt}
+  await prepareIndex(env)
+ }
+ const cached=await cachedBoard(env,at)
+ assert.ok(cached.currentIndex)
+ assert.deepEqual(analyze(cached,{},parse(''),at),analyze(raw,{},parse(''),at))
+ assert.equal((await cachedBoard(env,at+600000)),undefined)
+ raw.concepts={at,groups:[]}
+ await prepareIndex(env)
+ assert.equal(await cachedBoard(env,at),undefined)
+ db.close()
+})

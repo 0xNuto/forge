@@ -9,5 +9,5 @@
 "assets":{"directory":"./public","binding":"ASSETS"},
 "kv_namespaces":[{"binding":"FEEDS"}],
 "d1_databases":[{"binding":"MEMORY","database_name":"forge-agent-memory"}],
-"triggers":{"crons":["1-59/10 * * * *","*/3 * * * *","*/5 * * * *","2,17,32,47 * * * *"]}
+"triggers":{"crons":["* * * * *","1-59/10 * * * *","*/3 * * * *","*/5 * * * *","2,17,32,47 * * * *"]}
 }

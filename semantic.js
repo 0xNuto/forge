@@ -6,7 +6,16 @@ export async function semanticScan(env,board){
  if(await db.prepare('SELECT slot FROM semantic_runs WHERE slot=?').bind(slot).first())return
  const items=[],seen=new Set(),bytes=new TextEncoder()
  let size=0
- const rows=board.rows.map(r=>r.pools||[])
+ const rows=board.rows.map(r=>{
+  const pools=r.pools||[]
+  const primary=pools.filter(p=>!p.dexSource),extra=pools.filter(p=>p.dexSource)
+  const mixed=[]
+  for(let i=0;i<Math.max(primary.length,extra.length);i++){
+   if(primary[i])mixed.push(primary[i])
+   if(extra[i])mixed.push(extra[i])
+  }
+  return mixed
+ })
  for(let i=0;i<Math.max(...rows.map(r=>r.length));i++){
   for(const [j,row] of rows.entries()){
    const p=row[i]

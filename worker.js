@@ -1,5 +1,7 @@
+import {prepareIndex} from './indexes.js'
 import {agent,scan} from './agent.js'
-import {refresh} from './collect.js'
+import {saveDiscovery} from './dexscreener.js'
+import {refresh,chains} from './collect.js'
 export default {
  async fetch(req,env,ctx){
   const url=new URL(req.url)
@@ -10,14 +12,16 @@ export default {
   if(cached)return cached
   let [social,volume,board]=await Promise.all(['social','volume','board'].map(k=>env.FEEDS.get(k)))
   let sources=JSON.parse(social||'{}').sources||{}
+  const market=board&&JSON.parse(board)
+  const missingBoard=!market?.rows?.some(r=>r.pools?.length)&&!market?.dex?.rows?.length
   let fallback=[]
-  if(env.ASSETS&&(!Object.values(sources).some(s=>s.at)||!volume||!board||!JSON.parse(board).rows?.some(r=>r.pools?.length))){
+  if(env.ASSETS&&(!Object.values(sources).some(s=>s.at)||!volume||missingBoard)){
     const asset=await env.ASSETS.fetch(new URL('/startup.json',url).href)
     if(asset.ok){
       const initial=await asset.json()
       if(!Object.values(sources).some(s=>s.at)){sources=initial.sources;fallback.push('topics')}
       if(!volume){volume=JSON.stringify(initial.volume);fallback.push('directory')}
-      if(!board||!JSON.parse(board).rows?.some(r=>r.pools?.length)){board=JSON.stringify(initial.board);fallback.push('market')}
+      if(missingBoard){board=JSON.stringify(initial.board);fallback.push('market')}
     }
   }
   let out=new Response('{"discovery":{'+(fallback.length?'"startup":'+JSON.stringify(fallback)+',':'')+'"sources":'+JSON.stringify(sources)+',"volume":'+(volume||'{}')+',"board":'+(board||'{"rows":[]}')+'}}',{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=45','X-Content-Type-Options':'nosniff'}})
@@ -25,6 +29,12 @@ export default {
   return out
  },
  async scheduled(event,env){
+  if(event.cron==='* * * * *'){
+   const phase=Math.floor(event.scheduledTime/60000)%3
+   if(phase===1)return saveDiscovery(env.MEMORY,chains,fetch,env.GMGN_API_KEY)
+   if(phase===2)return prepareIndex(env)
+   return
+  }
   if(event.cron==='1-59/10 * * * *')return scan(env)
   const job=event.cron.startsWith('*/3')?'board':event.cron.startsWith('*/5')?'social':'volume'
   const state=job==='volume'?{}:await env.FEEDS.get(job,'json')||{rows:[],sources:{},seen:{}}

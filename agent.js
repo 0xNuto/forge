@@ -1,7 +1,8 @@
+import {cachedBoard} from './indexes.js'
 import {review,reports} from "./reports.js"
 import {chat} from "./chat.js"
 import {semanticScan} from './semantic.js'
-import {narratives,tokenize} from './matching.js'
+import {narratives,tokenize,researchBoard} from './matching.js'
 const interval=600000
 export function parse(text){
  if(typeof text!=='string'||text.length>800)throw Error('Limit instructions to 800 characters.')
@@ -23,22 +24,23 @@ export function parse(text){
 function phrase(x){return ' '+tokenize(x).join(' ').toLowerCase()+' '}
 export function analyze(board,sources,r,at){
  const stories=Object.values(sources).filter(s=>!s.error&&at-s.at<1800000).flatMap(s=>s.rows||[]).filter(x=>at-x.posted<86400000)
- const words=stories.map(s=>phrase(s.name))
+ const words=stories.map(s=>s.normal||phrase(s.name))
  const active=board?.at&&at-board.at<1800000?board.rows:[]
  const allowed=x=>!r.chains.length||[x.symbol,x.chain,x.name].some(n=>String(n).toLowerCase()&&r.chains.includes(String(n).toLowerCase()))
  const rows=active.filter(allowed)
- const groups=narratives({...board,rows,prev:board?.prev?.filter(allowed),older:board?.older?.filter(allowed)},'h24')
+ const groups=narratives({...board,...(r.chains.length||!active.length?{currentIndex:null,prevIndex:null,olderIndex:null}:{}),rows,prev:board?.prev?.filter(allowed),older:board?.older?.filter(allowed)},'h24')
  const findings=[]
  for(let g of groups){
   if(g.v<r.minimum)continue
-  let hits=stories.filter((s,i)=>words[i].includes(g.semantic?phrase(g.name):' '+g.key+' '))
+  const needle=g.semantic?phrase(g.name):' '+g.key+' '
+  let hits=stories.filter((s,i)=>words[i].includes(needle))
   if(r.coverage&&!hits.length)continue
-  let content=phrase([g.name,...g.tokens.map(t=>t.name+' '+t.ticker),...hits.map(h=>h.name)].join(' '))
+  let content=(r.exclude.length||r.prefer.length)&&phrase([g.name,...g.tokens.map(t=>t.name+' '+t.ticker),...hits.map(h=>h.name)].join(' '))
   if(r.exclude.some(x=>content.includes(phrase(x))))continue
   let priority=r.prefer.some(x=>content.includes(phrase(x)))
-  findings.push({name:g.name,key:g.key,signals:{concept:g.semantic,changePct:g.delta==null?null:+g.delta.toFixed(2),trend:g.direction,rotation:g.rotation,crowding:g.crowding},parts:g.parts,priority,v:g.v,total:g.tokens.length,coverage:hits.length,hits:hits.slice(0,3).map(h=>({posts:h.posts.slice(0,1)})),tokens:g.tokens.slice(0,6).map(({ticker,name,chain,address,v,dex,network,pool,move,depth,matches})=>({ticker,name,chain,address,v,dex,network,pool,move,depth,match:matches.get(g.key)}))})
+  findings.push({name:g.name,key:g.key,signals:{early:g.early,liquidity:g.liquidity,gmgn:g.tokens.filter(t=>t.origins?.some(o=>o.startsWith('GMGN'))).length,dexPools:g.tokens.reduce((a,t)=>a+t.dsCount,0),dexOnly:g.tokens.filter(t=>t.dexSource).length,boosted:g.tokens.filter(t=>t.boosted).length,poolChecks:{checked:g.validation.checked,total:g.validation.total,over10pct:g.validation.divergent},concept:g.semantic,changePct:g.delta==null?null:+g.delta.toFixed(2),trend:g.direction,rotation:g.rotation,crowding:g.crowding},parts:g.parts,priority,v:g.v,total:g.tokens.length,coverage:hits.length,hits:hits.slice(0,3).map(h=>({posts:h.posts.slice(0,1)})),tokens:g.tokens.slice(0,6).map(({ticker,name,chain,address,v,dex,network,pool,move,depth,matches})=>({ticker,name,chain,address,v,dex,network,pool,move,depth,match:matches.get(g.key)}))})
  }
- findings.sort((a,b)=>b.priority-a.priority||Number(b.parts.some(p=>p.distinct>=2))-Number(a.parts.some(p=>p.distinct>=2))||b.coverage-a.coverage||b.v-a.v)
+ findings.sort((a,b)=>b.priority-a.priority||Number(!!b.signals.early)-Number(!!a.signals.early)||Number(b.parts.some(p=>p.distinct>=2))-Number(a.parts.some(p=>p.distinct>=2))||b.coverage-a.coverage||b.v-a.v)
  const top=findings.slice(0,12)
  while(JSON.stringify(top).length>46000)top.pop()
  return {at,market:board?.at,stories:stories.length,count:findings.length,covered:findings.filter(g=>g.coverage).length,top:top[0]?.name||'',warning:!active.length?'Waiting for fresh market data':!rows.length?'No selected chains reporting':!stories.length?'No fresh social data':'',findings:top}
@@ -57,8 +59,11 @@ export async function scan(env,manual=false,now=Date.now()){
  if(!manual&&s.paused)return
  const last=await db.prepare('SELECT at FROM scans ORDER BY at DESC LIMIT 1').first()
  if(last&&now-last.at<(manual?30000:interval-30000))return
- const [board,social]=await Promise.all(['board','social'].map(k=>env.FEEDS.get(k,'json')))
- const b=analyze(board,social?.sources||{},parse(s.instructions),now)
+ const rules=parse(s.instructions)
+ const cached=!manual&&!rules.chains.length?await cachedBoard(env,now):null
+ const board=cached||researchBoard(await env.FEEDS.get('board','json'))
+ const social=await env.FEEDS.get('social','json')
+ const b=analyze(board,social?.sources||{},rules,now)
  const {findings,...summary}=b
  await db.batch([db.prepare('INSERT OR IGNORE INTO scans VALUES(?,?,?)').bind(now,JSON.stringify(summary),JSON.stringify(findings)),db.prepare('DELETE FROM scans WHERE at < ?').bind(now-14*86400000)])
  if(!manual&&env.AI&&!board?.error){
