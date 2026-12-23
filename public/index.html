@@ -310,7 +310,7 @@ function answerMarket(question,context,{board,volume,sources,discover,now=Date.n
 let dialogTurns=JSON.parse(sessionStorage.getItem('forge-dialog')||'[]'),draft=''
 let pending=null
 function chatPanel(){
- return '<section class="talk"><div class="flex"><h2>Ask FORGE</h2><button class="end" onclick="clearTalk()">Clear chat</button></div><small>'+(agentState.ai?'Workers AI · Sends your question, recent turns and market data to Cloudflare':'Market Q&A · '+(agentState.local?'Local preview':'Owner access for Workers AI'))+' · History in this tab</small><div id="turns" role="log">'+dialogTurns.map(t=>'<div class="userQ">'+esc(t.q)+'</div><div class="reply">'+esc(t.text)+'<small>'+esc(t.source||'')+'</small></div>').join('')+'</div><div class="prompts">'+['Which chain has the best volume?','Which narra and chain would you pick for a launch?','Top launchpads today'].map(x=>'<button onclick="askForge(this.textContent)">'+x+'</button>').join('')+'</div><form onsubmit="event.preventDefault();askForge(draft)"><input aria-label="Ask FORGE" maxlength="500" placeholder="Ask about chains, volume or narratives…" value="'+esc(draft)+'" oninput="draft=this.value" autocomplete="off"><button class="primary"'+(pending?' disabled>Thinking…':'>Send')+'</button></form></section>'
+ return '<section class="talk"><div class="flex"><h2>Ask FORGE</h2><button class="end" onclick="clearTalk()">Clear chat</button></div><small>'+(agentState.ai?'Workers AI · Sends your question, recent turns and market data to Cloudflare':'Market Q&A · '+(agentState.local?'Local preview':'Workers AI unavailable'))+' · History in this tab</small><div id="turns" role="log">'+dialogTurns.map(t=>'<div class="userQ">'+esc(t.q)+'</div><div class="reply">'+esc(t.text)+'<small>'+esc(t.source||'')+'</small></div>').join('')+'</div><div class="prompts">'+['Which chain has the best volume?','Which narra and chain would you pick for a launch?','Top launchpads today'].map(x=>'<button onclick="askForge(this.textContent)">'+x+'</button>').join('')+'</div><form onsubmit="event.preventDefault();askForge(draft)"><input aria-label="Ask FORGE" maxlength="500" placeholder="Ask about chains, volume or narratives…" value="'+esc(draft)+'" oninput="draft=this.value" autocomplete="off"><button class="primary"'+(pending?' disabled>Thinking…':'>Send')+'</button></form></section>'
 }
 function clearTalk(){pending=null;dialogTurns=[];draft='';sessionStorage.removeItem('forge-dialog');render()}
 async function askForge(q){
@@ -326,7 +326,7 @@ async function askForge(q){
   try{
    const snapshot=[reply,...['chain volume today','top narratives 1h','launchpads today','social headlines'].map(x=>answerMarket(x,{},inputs))]
     .map(r=>[r.source,r.text].filter(Boolean).join('\n')).join('\n\n').slice(0,4000)
-   const res=await fetch('/agent',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+ownerKey},
+   const res=await fetch('/agent',{method:'POST',headers:{'Content-Type':'application/json'},
     body:JSON.stringify({action:'chat',question:q,history,snapshot}),signal:AbortSignal.timeout(30000)})
    const data=await res.json()
    if(!res.ok||!data.text)throw Error()
@@ -339,10 +339,9 @@ async function askForge(q){
  sessionStorage.setItem('forge-dialog',JSON.stringify(dialogTurns))
  if(page===3&&!D.open){render();$('.talk input')?.focus({preventScroll:true})}
 }
-let agentState=null,brief=null,ownerKey='',agentError='',selectedScan=0
+let agentState=null,brief=null,agentError='',selectedScan=0
 async function requestAgent(action,at=0){
  const options={headers:{}}
- if(ownerKey)options.headers.Authorization='Bearer '+ownerKey
  if(action){options.method='POST';options.headers['Content-Type']='application/json';options.body=JSON.stringify(action)}
  let res=await fetch('/agent'+(at?'?at='+at:''),options)
  let data=await res.json()
@@ -355,11 +354,10 @@ async function updateAgent(action,at=0){
 }
 function instructions(){
  let a=agentState
- D.innerHTML='<div class="flex"><h2>'+(a.owner?'Instructions':'Owner access')+'</h2><button class="close end" aria-label="Close" onclick="D.close()">'+I('x')+'</button></div>'+
- (a.owner?'<p>One rule per line. Leave blank to scan all active narratives. Preferences rank matches first. Exclusions hide matches. Volume is sampled 24h USD.</p><textarea aria-label="Instructions" maxlength="800" spellcheck="false" placeholder="Prefer: AI, robotics&#10;Exclude: sports&#10;Chains: SOL, ETH&#10;Min volume: 50000&#10;Require coverage: yes">'+esc(a.instructions)+'</textarea><button class="box" id="example">Use example</button><p>Supported rules are shown in the example. Changes apply to the next scan. Findings are public.</p>':'<input aria-label="Owner key" type="password" placeholder="Owner key">')+'<p class="neg" role="alert" id="err"></p><button class="primary" id="apply">'+(a.owner?'Save rules':'Unlock')+'</button>'
- if(a.owner)$('#example').onclick=()=>{$('textarea').value=$('textarea').placeholder}
+ D.innerHTML='<div class="flex"><h2>Instructions</h2><button class="close end" aria-label="Close" onclick="D.close()">'+I('x')+'</button></div>'+
+ '<p>One rule per line. Leave blank to scan all active narratives. Preferences rank matches first. Exclusions hide matches. Volume is sampled 24h USD.</p><textarea aria-label="Instructions" maxlength="800" spellcheck="false" placeholder="Prefer: AI, robotics&#10;Exclude: sports&#10;Chains: SOL, ETH&#10;Min volume: 50000&#10;Require coverage: yes">'+esc(a.instructions)+'</textarea><button class="box" id="example">Use example</button><p>Supported rules are shown in the example. Changes apply to the next scan.</p><p class="neg" role="alert" id="err"></p><button class="primary" id="apply">Save rules</button>'
+ $('#example').onclick=()=>{$('textarea').value=$('textarea').placeholder}
  $('#apply').onclick=async()=>{
- if(!a.owner){ownerKey=D.querySelector('input').value;await updateAgent();if(D.open)ownerKey='';return}
  await updateAgent({action:'save',instructions:$('textarea').value,paused:a.paused})
  }
  D.showModal();D.querySelector('textarea,input').focus()
@@ -375,8 +373,8 @@ function agentPage(){
  if(!a)return '<p>'+esc(agentError||'Loading agent…')+'</p>'
  let last=a.history[0]?.at
  let state=a.paused?'Paused':!last?'Waiting':Date.now()-last>1200000?'Delayed':'Monitoring'
- let html='<div class="agent"><div class="heading flex"><h1>Agent</h1><button class="box end" onclick="instructions()">'+(a.owner?'Instructions':'Owner access')+'</button></div>'+chatPanel()+'<section class="agentIntro"><div class="flex">'+I('bot')+'<h2>Research agent</h2><span class="end">'+state+'</span></div><p>'+(a.local?'Local preview':'Cloudflare')+' · Every 10 minutes · 14-day retention</p><small>Latest scan · '+time(last)+'</small>'
- if(a.owner)html+='<div class="flex" style="margin-top:16px"><button class="box" id="pause">'+(a.paused?'Resume':'Pause')+'</button><button class="primary" id="run">Scan now</button></div><small style="display:block;white-space:pre-wrap;margin-top:14px">'+esc(a.instructions||'All narratives · No filters')+'</small>'
+ let html='<div class="agent"><div class="heading flex"><h1>Agent</h1><button class="box end" onclick="instructions()">Instructions</button></div>'+chatPanel()+'<section class="agentIntro"><div class="flex">'+I('bot')+'<h2>Research agent</h2><span class="end">'+state+'</span></div><p>'+(a.local?'Local preview':'Cloudflare')+' · Every 10 minutes · 14-day retention</p><small>Latest scan · '+time(last)+'</small>'
+ html+='<div class="flex" style="margin-top:16px"><button class="box" id="pause">'+(a.paused?'Resume':'Pause')+'</button><button class="primary" id="run">Scan now</button></div><small style="display:block;white-space:pre-wrap;margin-top:14px">'+esc(a.instructions||'All narratives · No filters')+'</small>'
  html+='</section><p role="alert" class="neg">'+esc(agentError)+'</p>'
  if(!b)return html+'<p>Waiting for a scan.</p></div>'
  return html+'<div class="stats">'+[['Headlines',b.stories],['Narratives',b.count],['With coverage',b.covered??b.findings.filter(g=>g.coverage).length]].map(([n,v])=>'<div><small>'+n+'</small><b>'+v+'</b></div>').join('')+'</div><div class="flex" style="flex-wrap:wrap"><h3>Research queue</h3><select class="end" style="max-width:100%" aria-label="Recent scans" onchange="updateAgent(null,+this.value)"><option value="0">Latest</option>'+a.history.map(x=>'<option value="'+x.at+'" '+(x.at===selectedScan?'selected':'')+'>'+time(x.at)+' · '+x.count+' matches</option>').join('')+'</select></div><p>'+esc(b.warning||'Ranked by priority, headline matches and 24h volume.')+' · '+time(b.at)+'</p><section>'+(b.findings.map((g,i)=>'<button class="entry" onclick="inspectFinding('+i+')"><span><b>'+esc(g.name)+'</b><small>'+(g.priority?'Priority · ':'')+g.total+' tokens · '+g.coverage+' matching headlines</small></span><b class="end">'+cash(g.v)+'</b>'+I('arrow-up-right')+'</button>').join('')||'<p class="paper">No matches for this scan.</p>')+'</section><p>Showing up to 12 findings and the latest 30 scans. Shared words do not establish a connection.</p></div>'

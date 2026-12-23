@@ -53,21 +53,21 @@ test('agent obeys instructions and refuses unsupported commands',()=>{
  for(let text of ['Min volume: 300','Exclude: rocks','Chains: ETH'])assert.equal(run(text).count,0)
  assert.throws(()=>parse('buy something'))
 })
-test('schedule, retention, access control and pause survive separate requests',async()=>{
+test('schedule, retention, origin checks and pause survive separate requests',async()=>{
  const db=new DatabaseSync(':memory:')
  db.exec(fs.readFileSync('migrations/0001_agent.sql','utf8'))
- const env={AGENT_SECRET:'x'.repeat(48),MEMORY:{prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})}},batch:qs=>qs.map(q=>q.run())},FEEDS:{get:async()=>null}}
+ const env={MEMORY:{prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})}},batch:qs=>qs.map(q=>q.run())},FEEDS:{get:async()=>null}}
  const url='https://forge.alnuto.site/agent',now=Date.now()
- const save=(secret,paused)=>agent(new Request(url,{method:'POST',headers:{origin:new URL(url).origin,authorization:'Bearer '+secret,'content-type':'application/json'},body:JSON.stringify({action:'save',instructions:'Prefer: robots',paused})}),env)
+ const save=(origin,paused)=>agent(new Request(url,{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({action:'save',instructions:'Prefer: robots',paused})}),env)
  assert.equal((await save('bad',true)).status,403)
  await scan(env,false,now-16*86400000)
  await scan(env,false,now)
  await scan(env,false,now)
- await save(env.AGENT_SECRET,true)
+ await save(new URL(url).origin,true)
  await scan(env,false,now+600000)
  let a=await (await agent(new Request(url),env)).json()
- assert.equal(a.history.length,1);assert.equal(a.instructions,undefined);assert.equal(a.paused,true)
- await save(env.AGENT_SECRET,false)
+ assert.equal(a.history.length,1);assert.equal(a.instructions,'Prefer: robots');assert.equal(a.paused,true)
+ await save(new URL(url).origin,false)
  await scan(env,false,now+600000)
  assert.equal((await (await agent(new Request(url),env)).json()).history.length,2)
 })
@@ -93,20 +93,20 @@ test('Market chat flags concentrated narrative volume and explains its filter',(
  assert.match(ask('why?',a.context,inputs).text,/70%/)
 })
 
-test('Workers AI receives owner questions and bounded context only',async()=>{
- const secret='q'.repeat(40)
+test('Workers AI receives questions without an application login and bounded context only',async()=>{
+ const origin='https://forge.alnuto.site'
  let calls=0
- const env={AGENT_SECRET:secret,MEMORY:{prepare:()=>({first:()=>null})},AI:{run:async(model,{messages})=>{
+ const env={MEMORY:{prepare:()=>({first:()=>null})},AI:{run:async(model,{messages})=>{
    calls++
-   assert.ok(!JSON.stringify(messages).includes(secret))
+
    assert.deepEqual(messages.map(m=>m.role),['system','user','assistant','user'])
    return {response:'Example answer'}
  }}}
- const ask=(key,question='Why?')=>agent(new Request('https://forge.alnuto.site/agent',{method:'POST',headers:{origin:'https://forge.alnuto.site',authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({action:'chat',question,history:[{q:'Volume?',text:'Base'}],snapshot:'Sample'})}),env)
+ const ask=(origin,question='Why?')=>agent(new Request('https://forge.alnuto.site/agent',{method:'POST',headers:{origin,'content-type':'application/json'},body:JSON.stringify({action:'chat',question,history:[{q:'Volume?',text:'Base'}],snapshot:'Sample'})}),env)
  assert.equal((await ask('wrong')).status,403)
- assert.equal((await ask(secret,'x'.repeat(501))).status,400)
- assert.equal((await (await ask(secret)).json()).text,'Example answer')
+ assert.equal((await ask(origin,'x'.repeat(501))).status,400)
+ assert.equal((await (await ask(origin)).json()).text,'Example answer')
  assert.equal(calls,1)
  env.AI.run=async()=>{throw Error('Quota')}
- assert.equal((await ask(secret)).status,503)
+ assert.equal((await ask(origin)).status,503)
 })

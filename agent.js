@@ -62,9 +62,8 @@ export async function scan(env,manual=false,now=Date.now()){
 export async function agent(req,env,local=false){
  const db=env.MEMORY,url=new URL(req.url)
  const result=(v,status=200)=>Response.json(v,{status,headers:{'Cache-Control':'no-store'}})
- const owner=local||!!(env.AGENT_SECRET&&env.AGENT_SECRET.length>=32&&req.headers.get('Authorization')==='Bearer '+env.AGENT_SECRET)
  if(req.method==='POST'){
-  if(!owner||req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return result({error:'Owner access required.'},403)
+  if(req.headers.get('Origin')!==url.origin||req.headers.get('Content-Type')!=='application/json')return result({error:'Expected a same-origin JSON request.'},403)
   await settings(db)
   let data=await req.json().catch(()=>null)
   if(!data)return result({error:'Invalid request'},400)
@@ -78,10 +77,9 @@ export async function agent(req,env,local=false){
    await scan(env,true)
   }else return result({error:'Invalid action'},400)
  }else if(req.method!=='GET')return result({},405)
- if(req.headers.has('Authorization')&&!owner)return result({error:'Invalid owner key.'},403)
  const s=await settings(db)
  const history=(await db.prepare('SELECT summary FROM scans ORDER BY at DESC LIMIT 30').all()).results.map(x=>JSON.parse(x.summary))
  const at=Number(url.searchParams.get('at'))||history[0]?.at
  const row=at?await db.prepare('SELECT summary,detail FROM scans WHERE at=?').bind(at).first():null
- return result({owner,local,ai:!!(owner&&env.AI),paused:!!s.paused,instructions:owner?s.instructions:undefined,history,brief:row?{...JSON.parse(row.summary),findings:JSON.parse(row.detail)}:null})
+ return result({local,ai:!!env.AI,paused:!!s.paused,instructions:s.instructions,history,brief:row?{...JSON.parse(row.summary),findings:JSON.parse(row.detail)}:null})
 }
