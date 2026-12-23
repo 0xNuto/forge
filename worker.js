@@ -29,6 +29,7 @@ export default {
   const job=event.cron.startsWith('*/3')?'board':event.cron.startsWith('*/5')?'social':'volume'
   const state=job==='volume'?{}:await env.FEEDS.get(job,'json')||{rows:[],sources:{},seen:{}}
   let value=await refresh(env,job,state)
+  if(job==='board')value.concepts=await env.FEEDS.get('concepts','json')||undefined
   await env.FEEDS.put(job,JSON.stringify(value))
  }
 }

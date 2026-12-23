@@ -118,8 +118,8 @@ test('offline reviews deduplicate, recall recommendations in reports and chat, a
  const prompts=[]
  let now=Math.floor(Date.now()/7200000)*7200000-7200000
  let board={at:now,rows:[chain('SOL',[token('Space Axe','a'),token('Space Star','b')])]}
- const env={MEMORY:{prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})}},batch:qs=>qs.map(q=>q.run())},FEEDS:{get:k=>k==='board'?board:null},AI:{run:async(model,opts)=>{
-   prompts.push(JSON.parse(opts.messages.at(-1).content))
+ const env={MEMORY:{prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})}},batch:qs=>qs.map(q=>q.run())},FEEDS:{get:k=>k==='board'?board:null,put:async()=>{}},AI:{run:async(model,opts)=>{
+   if(opts.messages[0].content.startsWith('Identify'))return {response:'[]'};prompts.push(JSON.parse(opts.messages.at(-1).content))
    return {response:'Watch Space on SOL'}
  }}}
  await scan(env,true,now-600000)
@@ -146,5 +146,57 @@ test('offline reviews deduplicate, recall recommendations in reports and chat, a
  assert.equal(db.prepare('SELECT max(at) AS at FROM scans').get().at,board.at)
  assert.equal((await memory(env.MEMORY,board.at)).length,2)
  assert.equal((await memory(env.MEMORY,board.at+15*86400000)).length,0)
+ db.close()
+})
+
+test('local themes require two names per chain and track independent concentration',()=>{
+ const build=Function('board','period','cat',html.slice(html.indexOf('const filler='),html.indexOf('function tokenDetail'))+';return tokenGroups(true)')
+ const a=token('Jade Comet','a',90),b=token('Jade Wave','b',10)
+ const board={at:200,prevAt:100,prev:[chain('SOL',[a,b]),chain('Base',[a])],rows:[chain('SOL',[a,b]),chain('Base',[a,token('Jade Spark','c',30)])]}
+ const local=build(board,0,'All')
+ assert.equal(local.length,2)
+ assert.notEqual(local[0].rowKey,local[1].rowKey)
+ assert.equal(local[0].parts[0].share,.75)
+ assert.match(local[0].group,/New this scan/)
+ assert.doesNotMatch(local[1].group,/New this scan/)
+ assert.equal(groups(board,0,'All')[0].v,220)
+ board.rows=[chain('SOL',[a]),chain('Base',[b])]
+ assert.deepEqual(build(board,0,'All'),[])
+ assert.match(groups(board,0,'All')[0].group,/Cross-chain only/)
+})
+
+import {narratives} from './matching.js'
+import {semanticScan} from './semantic.js'
+test('rotation, momentum, expansion and dilution use matching windows and complete chain data',()=>{
+ const row=(name,v,n=2)=>chain(name,['Axe','Star','Rabbit','Plane'].slice(0,n).map((x,i)=>token('Frost '+x,String(i),v)))
+ const b={at:900000,prevAt:600000,olderAt:300000,older:[row('SOL',90),row('Base',10)],prev:[row('SOL',100),row('Base',20)],rows:[row('SOL',55,4),row('Base',150)]}
+ const [base,sol]=narratives(b,'m5',true)
+ assert.equal(base.direction,'Accelerating')
+ assert.match(base.rotation,/SOL to Base/)
+ assert.ok(sol.crowded)
+ assert.equal(Math.round(sol.perToken),-45)
+ assert.equal(narratives(b,'h24',true)[0].crowded,false)
+ b.prev[1]=row('Base',30,1)
+ assert.match(narratives(b,'m5',true)[0].rotation,/New local match/)
+ b.prev.pop()
+ assert.equal(narratives(b,'m5')[0].delta,undefined)
+ assert.equal(narratives(b,'m5',true)[0].rotation,'')
+ b.prevAt=-999999
+ assert.equal(narratives(b,'m5',true)[1].direction,undefined)
+})
+test('AI themes validate IDs, expire, and only spend once per four-hour slot',async()=>{
+ const db=new DatabaseSync(':memory:')
+ const board={at:Date.now(),rows:[chain('Base',[token('Copernicus','x'),token('Kepler','y')])]}
+ let calls=0
+ const env={MEMORY:{prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args)}}},AI:{run:async()=>{
+  calls++;return {response:JSON.stringify([{name:'Astronomers',ids:[0,1,765],why:'Historical astronomers'},{name:'Invalid',ids:[0,0,777],why:'Only one token'}])}
+ }},FEEDS:{put:(k,v)=>{board.concepts=JSON.parse(v)}}}
+ await semanticScan(env,board)
+ await semanticScan(env,board)
+ assert.equal(calls,1)
+ assert.equal(board.concepts.groups.length,1)
+ assert.equal(narratives(board,'m5')[0].semantic,'Historical astronomers')
+ board.at+=28800000
+ assert.equal(narratives(board,'m5').length,0)
  db.close()
 })

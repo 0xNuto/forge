@@ -106,7 +106,7 @@ const chains={solana:['SOL','Solana','#a284ff'],eth:['ETH','Ethereum','#7ba1ff']
  }catch{console.log('Board unavailable',chain)}
  await new Promise(r=>setTimeout(r,4200))
  }
- if(rows.length)board={rows,at:Date.now(),prev:board.rows.map(({symbol,stats,chain,name,pools})=>({symbol,stats,chain,name,pools:pools?.map(({address,pool,ticker,name,vol})=>({address,pool,ticker,name,vol}))})),prevAt:board.at}
+ if(rows.length)board={rows,at:Date.now(),older:board.prev,olderAt:board.prevAt,prev:board.rows.map(({symbol,stats,chain,name,pools})=>({symbol,stats,chain,name,pools:pools?.map(({address,pool,ticker,name,vol})=>({address,pool,ticker,name,vol}))})),prevAt:board.at}
  board.tried=Date.now()
 
 return board

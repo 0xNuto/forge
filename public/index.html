@@ -47,6 +47,8 @@ header .avatar{margin-left:auto}nav .short{display:none}
 }
 @media(min-width:901px){.hamburger{display:none}}
 .agent{max-width:820px;margin:auto}.agentIntro{padding:22px}.agentIntro svg{color:var(--orange);width:25px;height:25px}.agent .entry small{display:block;margin-top:6px}.agent .entry:last-child{border:0}.agent .entry .end{white-space:nowrap}.agent .stats{padding-inline:10px}.agentIntro h2{font-size:20px}@media(max-width:480px){.agentIntro{padding:14px}.agentIntro h2{font-size:17px}.agent .entry{padding:14px}.agent .stats>div+div{padding-left:9px}}@media(min-width:901px) and (max-width:1050px){nav{gap:13px}nav button{font-size:13px}header>div{gap:20px}}.talk{padding:20px;margin-bottom:20px}.talk .flex button{color:#bbb;font-size:12px}.talk small{display:block;margin-top:7px;line-height:1.5}.talk form{display:flex;align-items:center;gap:8px}.talk input{margin:0;min-width:0}.prompts{display:flex;gap:6px;flex-wrap:wrap;margin:14px 0}.prompts button{font-size:12px;padding:8px 11px;border-radius:14px;border:1px solid #484343;color:#ffb490;text-align:left}.userQ,.reply{margin-top:14px;white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.55}.userQ{background:#352720;padding:10px 14px;border-radius:14px 14px 3px 14px;width:fit-content;margin-left:auto;max-width:88%}.reply{padding:4px 0 10px;max-width:95%}#turns{max-height:40vh;overflow:auto}@media(max-width:480px){.talk{padding:14px}.talk input{font-size:16px}} .researchNotes details{border-top:1px solid #ffffff20;padding:14px 0}.researchNotes summary{cursor:pointer;font-size:13px}.researchNotes details p{white-space:pre-wrap;overflow-wrap:anywhere;line-height:1.65;color:inherit}.researchNotes .flex{flex-wrap:wrap;gap:8px}.researchNotes small{display:block;line-height:1.5}
+.chainParts{margin:18px 0;display:grid;gap:16px;font-size:14px}.chainParts small{overflow-wrap:anywhere}.shareBar{height:4px;background:#353537;margin:7px 0;border-radius:4px;overflow:hidden}.shareBar i{height:100%;display:block;background:#ffad86}
+.signalDetail>div{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid #ffffff18}.signalDetail span{color:#b1b1b5}.signalDetail{margin-bottom:14px}.signalDetail>div{align-items:start;line-height:1.45;font-size:13px}.signalDetail b{flex:0 0 90px}.signalDetail span{flex:1;overflow-wrap:anywhere}.delta{display:block;font-size:11px;margin-top:4px}
 </style><body><header></header><main></main><dialog></dialog><script>const icons={bot:"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-bot\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 8V4H8\" />\n  <rect width=\"16\" height=\"12\" x=\"4\" y=\"8\" rx=\"2\" />\n  <path d=\"M2 14h2\" />\n  <path d=\"M20 14h2\" />\n  <path d=\"M15 13v2\" />\n  <path d=\"M9 13v2\" />\n</svg>\n","radar":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-radar\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M19.07 4.93A10 10 0 0 0 6.99 3.34\" />\n  <path d=\"M4 6h.01\" />\n  <path d=\"M2.29 9.62a10 10 0 1 0 19.02-1.27\" />\n  <path d=\"M16.24 7.76a6 6 0 1 0-8.01 8.91\" />\n  <path d=\"M12 18h.01\" />\n  <path d=\"M17.99 11.66a6 6 0 0 1-2.22 5.01\" />\n  <circle cx=\"12\" cy=\"12\" r=\"2\" />\n  <path d=\"m13.41 10.59 5.66-5.66\" />\n</svg>\n","coins":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-coins\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M13.744 17.736a6 6 0 1 1-7.48-7.48\" />\n  <path d=\"M15 6h1v4\" />\n  <path d=\"m6.134 14.768.866-.5 2 3.464\" />\n  <circle cx=\"16\" cy=\"8\" r=\"6\" />\n</svg>\n","messages-square":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-messages-square\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M16 10a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 14.286V4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z\" />\n  <path d=\"M20 9a2 2 0 0 1 2 2v10.286a.71.71 0 0 1-1.212.502l-2.202-2.202A2 2 0 0 0 17.172 19H10a2 2 0 0 1-2-2v-1\" />\n</svg>\n","bookmark":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-bookmark\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M17 3a2 2 0 0 1 2 2v15a1 1 0 0 1-1.496.868l-4.512-2.578a2 2 0 0 0-1.984 0l-4.512 2.578A1 1 0 0 1 5 20V5a2 2 0 0 1 2-2z\" />\n</svg>\n","lightbulb":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-lightbulb\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" />\n  <path d=\"M9 18h6\" />\n  <path d=\"M10 22h4\" />\n</svg>\n","book-open":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-book-open\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 5v16\" />\n  <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />\n</svg>\n","search":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-search\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m21 21-4.34-4.34\" />\n  <circle cx=\"11\" cy=\"11\" r=\"8\" />\n</svg>\n","plus":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-plus\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 12h14\" />\n  <path d=\"M12 5v14\" />\n</svg>\n","x":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-x\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M18 6 6 18\" />\n  <path d=\"m6 6 12 12\" />\n</svg>\n","arrow-up-right":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-arrow-up-right\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M7 7h10v10\" />\n  <path d=\"M7 17 17 7\" />\n</svg>\n","arrow-up":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-arrow-up\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m5 12 7-7 7 7\" />\n  <path d=\"M12 19V5\" />\n</svg>\n","clock-3":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-clock-3\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <circle cx=\"12\" cy=\"12\" r=\"10\" />\n  <path d=\"M12 6v6h4\" />\n</svg>\n","chevron-down":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-chevron-down\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m6 9 6 6 6-6\" />\n</svg>\n","chevron-left":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-chevron-left\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"m15 18-6-6 6-6\" />\n</svg>\n","trash-2":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-trash-2\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 11v6\" />\n  <path d=\"M14 11v6\" />\n  <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" />\n  <path d=\"M3 6h18\" />\n  <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />\n</svg>\n","check":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-check\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M20 6 9 17l-5-5\" />\n</svg>\n","pencil":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-pencil\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" />\n  <path d=\"m15 5 4 4\" />\n</svg>\n","download":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-download\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M12 15V3\" />\n  <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />\n  <path d=\"m7 10 5 5 5-5\" />\n</svg>\n","sliders-horizontal":"<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-sliders-horizontal\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M10 5H3\" />\n  <path d=\"M12 19H3\" />\n  <path d=\"M14 3v4\" />\n  <path d=\"M16 17v4\" />\n  <path d=\"M21 12h-9\" />\n  <path d=\"M21 19h-5\" />\n  <path d=\"M21 5h-7\" />\n  <path d=\"M8 10v4\" />\n  <path d=\"M8 12H3\" />\n</svg>\n"};icons['chart-no-axes-column']="<!-- @license lucide-static v1.95.0 - ISC -->\n<svg\n  class=\"lucide lucide-chart-no-axes-column\"\n  xmlns=\"http://www.w3.org/2000/svg\"\n  width=\"24\"\n  height=\"24\"\n  viewBox=\"0 0 24 24\"\n  fill=\"none\"\n  stroke=\"currentColor\"\n  stroke-width=\"2\"\n  stroke-linecap=\"round\"\n  stroke-linejoin=\"round\"\n>\n  <path d=\"M5 21v-6\" />\n  <path d=\"M12 21V3\" />\n  <path d=\"M19 21V9\" />\n</svg>\n";
 let board={rows:[]},pulsePeriod=3,flowPeriod=2,focusChain='',activity=false,highlight=''
 const compact=n=>n==null?'—':Number(n).toLocaleString('en-US',{notation:'compact',maximumFractionDigits:2})
@@ -106,7 +108,7 @@ const windows=[300000,3600000,21600000,86400000]
 const dateOf=r=>r.posted||r.at,age=r=>{let n=Math.max(0,Math.floor((Date.now()-dateOf(r))/60000));return n<60?n+'m':Math.floor(n/60)+'h'}
 function socialRow(i,j){
  let r=records[i]
- return '<div class="row story '+(page?'themeRow ':'')+(id===i?'selected':'')+'"><span class="rank">'+(j+1)+'</span><button class="pick" aria-pressed="'+(i===id)+'" onclick="pick('+i+')"><canvas class="tile" data-i="'+i+'"></canvas><span><b>'+esc(r.name)+'</b><small>'+esc(r.group)+(r.first?' · first seen':'')+(r.archived?' · saved':'')+'</small></span></button><span class="rankAge">'+(page?cash(r.v):age(r))+'</span>' + '</div>'
+ return '<div class="row story '+(page?'themeRow ':'')+(id===i?'selected':'')+'"><span class="rank">'+(j+1)+'</span><button class="pick" aria-pressed="'+(i===id)+'" onclick="pick('+i+')"><canvas class="tile" data-i="'+i+'"></canvas><span><b>'+esc(r.name)+'</b><small>'+(r.semantic?'AI · ':'')+(r.rotation?'Rotation · ':'')+(r.crowded?'Saturation? · ':'')+esc(r.group)+(r.first?' · first seen':'')+(r.archived?' · saved':'')+'</small></span></button><span class="rankAge">'+(page?cash(r.v)+(r.delta==null?'':'<small class="delta '+(r.delta<0?'neg':'pos')+'">'+changeLabel(r.delta)+'</small>'):age(r))+'</span>' + '</div>'
 }
 function coverage(){
 D.innerHTML='<div class="flex"><h2>Feed status</h2><button class="close end" aria-label="Close" onclick="D.close()">'+I('x')+'</button></div><p>Current source rankings and front pages, newest first. Time filters use publication time, or first detection for undated Bluesky trends. Google labels indicate regions. No keyword filters.</p>'+Object.entries(sources).map(([k,v])=>'<div class="slice">'+esc(k)+'<span class="end">'+(v.error?v.at?'Stale':'Unavailable':v.at?time(v.at):'Loading')+'</span></div>').join('')+'<p>YouTube and TikTok are linked searches only. Their trending feeds require paid access.</p>'
@@ -169,10 +171,20 @@ function tokenize(text){
   .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu,'$1 $2')
   .match(/[\p{L}\p{M}\p{N}]+/gu)||[]
 }
+function chainParts(tokens){
+ const parts=new Map()
+ for(const t of tokens){
+  const p=parts.get(t.network)||{name:t.chain,v:0,count:0,largest:0,ticker:'',names:new Set()}
+  p.v+=t.v;p.count++;p.names.add(t.identity)
+  if(t.v>p.largest){p.largest=t.v;p.ticker=t.ticker}
+  parts.set(t.network,p)
+ }
+ return [...parts.values()].map(({names,...p})=>({...p,distinct:names.size,share:p.largest/p.v})).sort((a,b)=>b.v-a.v)
+}
 function extractTokens(rows,field){
  const contracts=new Map(),seen=new Set()
  for(const chain of rows){
-  if(cat!=='All'&&chain.name!==cat)continue
+
   for(const p of chain.pools||[]){
    const v=Number(p.vol?.[field]),pool=chain.chain+':'+p.pool
    if(!Number.isFinite(v)||v<=0||!p.address||!p.pool||seen.has(pool))continue
@@ -186,7 +198,7 @@ function extractTokens(rows,field){
  }
  return [...contracts.values()].sort((a,b)=>b.v-a.v)
 }
-function discover(rows,field){
+function discover(rows,field,ideas=[]){
  const contracts=extractTokens(rows,field),index=new Map()
  for(const t of contracts){
   t.identity=tokenize(t.name||t.ticker).join('').toLowerCase().replace(/(token|coin)$/,'')
@@ -209,10 +221,10 @@ function discover(rows,field){
  // Match joined tickers only against roots already seen as a standalone term.
  for(const t of contracts){
   const ticker=String(t.ticker).normalize('NFKC').replace(/^\$/,'').toLowerCase()
-  for(const [key,c] of index){
-   if(key.length<4||key.includes(' ')||ticker.length<key.length+2||c.members.has(t))continue
-   if(ticker.startsWith(key)||ticker.endsWith(key)){
-    c.members.add(t);t.matches.set(key,t.ticker)
+  for(let n=4;n<=Math.min(48,ticker.length-2);n++){
+   for(const key of [ticker.slice(0,n),ticker.slice(-n)]){
+    const c=index.get(key)
+    if(c&&!key.includes(' ')&&!c.members.has(t)){c.members.add(t);t.matches.set(key,t.ticker)}
    }
   }
  }
@@ -222,26 +234,106 @@ function discover(rows,field){
   if(results.some(g=>g.tokens.length===c.members.size&&g.tokens.every(t=>c.members.has(t))))continue
   const tokens=contracts.filter(t=>c.members.has(t)),v=tokens.reduce((s,t)=>s+t.v,0)
   const count=new Set(tokens.map(t=>t.chain)).size
-  results.push({name:c.name,key:c.key,tokens,v,group:tokens.length+' tokens · '+count+' chain'+(count===1?'':'s'),posts:tokens.map(t=>({title:t.ticker+' '+t.name+' '+t.address}))})
+  results.push({name:c.name,key:c.key,tokens,v,parts:chainParts(tokens),group:tokens.length+' tokens · '+count+' chain'+(count===1?'':'s'),posts:tokens.map(t=>({title:t.ticker+' '+t.name+' '+t.address}))})
+ }
+ for(const idea of ideas){
+  const tokens=contracts.filter(t=>idea.ids.includes(t.id))
+  const key='concept:'+idea.name.toLowerCase()
+  if(new Set(tokens.map(t=>t.identity)).size<2||results.some(g=>g.key===key||g.tokens.length===tokens.length&&g.tokens.every(t=>tokens.includes(t))))continue
+  for(const t of tokens)t.matches.set(key,idea.name)
+  results.push({name:idea.name,key,tokens,v:tokens.reduce((s,t)=>s+t.v,0),parts:chainParts(tokens),semantic:idea.why,posts:tokens.map(t=>({title:t.ticker+' '+t.name}))})
  }
  return results.sort((a,b)=>b.v-a.v)
 }
-function tokenGroups(){
- const field=['m5','h1','h6','h24'][period]
- const groups=discover(board.rows,field)
- const previous=(board.prev||[]).filter(c=>c.pools&&board.rows.some(r=>r.symbol===c.symbol))
- if(previous.length&&board.at>board.prevAt&&board.at-board.prevAt<900000){
-  const known=new Set(discover(previous,field).map(g=>g.key))
-  for(const g of groups)if(!known.has(g.key)&&g.tokens.every(t=>previous.some(c=>c.chain===t.network))){
-   g.group+=' · New this scan'
+
+function narratives(board,field,split=false,cat='All'){
+ const ideas=board.concepts&&board.at-board.concepts.at<28800000?board.concepts.groups:[]
+ function build(rows){
+  const selected=rows.filter(c=>cat==='All'||c.name===cat)
+  if(!split)return discover(selected,field,ideas)
+  return selected.flatMap(c=>discover([c],field,ideas)).sort((a,b)=>b.v-a.v)
+ }
+ const groups=build(board.rows)
+ const valid=(a,b)=>a>b&&a-b<900000
+ const before=valid(board.at,board.prevAt)?board.prev||[]:[]
+ const old=valid(board.prevAt,board.olderAt)?board.older||[]:[]
+ const identity=g=>split?g.tokens[0].network+':'+g.key:g.key
+ const index=rows=>new Map(build(rows).map(g=>[identity(g),g]))
+ const prior=index(before),earlier=index(old)
+ const covered=(rows,name)=>rows.some(c=>c.name===name&&c.pools?.length)
+ const complete=(a,b)=>a.length===b.length&&a.every(c=>b.some(r=>r.chain===c.chain&&!!r.pools?.length===!!c.pools?.length))
+ const comparable=(g,a,b)=>split||cat!=='All'?covered(a,g.parts[0].name)&&covered(b,g.parts[0].name):complete(a,b)
+ const changes=new Map()
+ if(before.length){
+  const reuse=!split&&cat==='All'
+  const current=reuse?groups:discover(board.rows,field,ideas),previous=reuse?prior:new Map(discover(before,field,ideas).map(g=>[g.key,g]))
+  for(const g of current){
+   const prev=previous.get(g.key)
+   if(!prev)continue
+   const local=p=>p.distinct>=2&&covered(before,p.name)&&covered(board.rows,p.name)
+   const from=prev.parts.filter(local),to=g.parts.filter(local)
+   if(!from.length||!to.length)continue
+   const newChains=to.filter(p=>!from.some(x=>x.name===p.name))
+   const notes=[]
+   if(newChains.length)notes.push('New local match on '+newChains.map(x=>x.name).join(', ')+' · previously on '+from.map(x=>x.name).join(', '))
+   if(from[0].name!==to[0].name&&complete(board.rows,before)&&from[0].v>(from[1]?.v||0)&&to[0].v>(to[1]?.v||0))notes.push('Volume lead moved from '+from[0].name+' to '+to[0].name)
+   if(notes.length)changes.set(g.key,notes.join('. '))
   }
+ }
+ for(const g of groups){
+  g.rowKey=identity(g)
+  const p=g.parts[0],last=prior.get(g.rowKey),base=earlier.get(g.rowKey)
+  const ok=comparable(g,board.rows,before)
+  g.rotation=changes.get(g.key)||''
+  g.group=g.parts.length===1?p.name+' · '+p.count+' tokens':g.parts.length+' chains · '+(g.parts.some(x=>x.distinct>=2)?p.name+' leads':'Cross-chain only')
+  if(!last&&!g.semantic&&g.tokens.every(t=>before.some(c=>c.chain===t.network&&c.pools)))g.group+=' · New this scan'
+  if(ok&&last){
+   g.delta=(g.v/last.v-1)*100
+   g.perToken=(g.v/g.tokens.length/(last.v/last.tokens.length)-1)*100
+   g.added=g.tokens.length-last.tokens.length
+   g.direction=g.delta>0?'Rising':g.delta<0?'Falling':'Flat'
+   if(base&&comparable(g,before,old)){
+    const priorRate=(last.v-base.v)/(board.prevAt-board.olderAt)
+    const rate=(g.v-last.v)/(board.at-board.prevAt)
+    if(rate>priorRate&&priorRate>0)g.direction='Accelerating'
+    if(rate<priorRate&&priorRate<0)g.direction='Declining faster'
+   }
+  }
+  const crowded=ok&&last&&g.tokens.length>=4&&g.added>0&&g.v/g.tokens.length<last.v/last.tokens.length
+  g.crowded=!!crowded
+  g.crowding=crowded?'Possible saturation':g.tokens.length>=4?'Broad participation':'Limited sample'
+  g.concentrated=g.tokens[0].v/g.v>.7
+  if(g.concentrated)g.group+=' · Top token '+Math.round(100*g.tokens[0].v/g.v)+'%'
  }
  return groups
 }
+function tokenGroups(split=false){
+ return narratives(board,['m5','h1','h6','h24'][period],split,cat)
+}
+function changeLabel(n){return (n>0?'+':'')+num(n)+'%'}
+function signalDetail(g){
+ const elapsed=Math.max(1,Math.round((board.at-board.prevAt)/60000))
+ const lines=[
+ ['Momentum',g.delta==null?'Waiting for comparable scans':g.direction+' · '+changeLabel(g.delta)+' in rolling volume since the scan '+elapsed+' min earlier'],
+ ['Rotation',g.rotation||'No confirmed change in chain leadership or spread'],
+ ['Saturation',g.crowded?'Possible saturation · '+g.added+' more contracts, '+changeLabel(g.perToken)+' volume per contract':g.crowding+' · '+(g.added==null?'No baseline':(g.added>0?'+':'')+g.added+' contracts since last scan')],
+ [g.semantic?'AI hypothesis':'Match',g.semantic||'Shared name or ticker across distinct token names']
+ ]
+ return '<div class="signalDetail">'+lines.map(([k,v])=>'<div><b>'+k+'</b><span>'+esc(v)+'</span></div>').join('')+'</div>'
+}
+function nextBoard(next){
+ if(!next)return {rows:[]}
+ if(!next.older&&next.prevAt===board.at&&board.prev){next.older=board.prev;next.olderAt=board.prevAt}
+ if(!next.older&&next.at===board.at&&board.older){next.older=board.older;next.olderAt=board.olderAt}
+ return next
+}
+function chainBreakdown(r){
+ return '<div class="chainParts">'+r.parts.map(p=>'<div><div class="flex"><b>'+esc(p.name)+'</b><span class="end">'+cash(p.v)+' · '+num(100*p.v/r.v)+'%</span></div><div class="shareBar"><i style="width:'+100*p.v/r.v+'%"></i></div><small>'+p.count+' contract'+(p.count===1?'':'s')+(p.distinct<2?' · No second distinct name':'')+' · '+esc(String(p.ticker))+' accounts for <b class="'+(p.share>.7?'neg':'')+'">'+num(100*p.share)+'%</b> on this chain</small></div>').join('')+'</div>'
+}
 function tokenDetail(r,full,windowName=ranges[period]){
-return '<p>'+windowName+' volume · <b>'+cash(r.v)+'</b></p><small>Shared name or ticker text across distinct token names. Themes can overlap. Volume covers sampled pools only. Price and liquidity use each token’s busiest pool.</small>'+r.tokens.slice(0,full?r.tokens.length:5).map(t=>{
+return '<p>'+windowName+' volume · <b>'+cash(r.v)+'</b></p>'+chainBreakdown(r)+signalDetail(r)+'<small>Themes can overlap. Volume covers sampled pools only. Price and liquidity use each token’s busiest pool.</small>'+r.tokens.slice(0,full?r.tokens.length:5).map(t=>{
 let m=t.move==null?'—':(Number(t.move)>0?'+':'')+num(t.move)+'%'
-return '<div class="post"><div class="flex"><b>'+esc(t.ticker)+'</b><b class="end">'+cash(t.v)+'</b></div><small>'+esc(t.name)+' · '+esc(t.chain)+' · '+esc(t.dex)+'</small><small style="display:block;color:#ffad86">Matched “'+esc(t.matches.get(r.key))+'”</small><div class="flex"><small>Liquidity '+cash(t.depth)+'</small><span class="end '+(t.move<0?'neg':'pos')+'">'+m+'</span></div><small style="user-select:all">'+esc(t.address)+'</small>'+link('https://www.geckoterminal.com/'+t.network+'/pools/'+t.pool,'Open pool')+'</div>'
+return '<div class="post"><div class="flex"><b>'+esc(t.ticker)+'</b><b class="end">'+cash(t.v)+'</b></div><small>'+esc(t.name)+' · '+esc(t.chain)+' · '+esc(t.dex)+'</small><small style="display:block;color:#ffad86">'+(r.semantic?'AI link':'Matched')+' “'+esc(t.matches.get(r.key))+'”</small><div class="flex"><small>Liquidity '+cash(t.depth)+'</small><span class="end '+(t.move<0?'neg':'pos')+'">'+m+'</span></div><small style="user-select:all">'+esc(t.address)+'</small>'+link('https://www.geckoterminal.com/'+t.network+'/pools/'+t.pool,'Open pool')+'</div>'
 }).join('')
 }
 function setNav(open){
@@ -297,13 +389,13 @@ function answerMarket(question,context,{board,volume,sources,discover,now=Date.n
  let rank=filtered.map(r=>({name:r.name,v:intent==='trades'?r.stats[i].b+r.stats[i].s:r.stats[i].v})).sort((a,b)=>b.v-a.v)
  return result(rank.slice(0,5).map((r,j)=>(j+1)+'. '+r.name+'  '+(intent==='trades'?r.v.toLocaleString()+' trades':usd(r.v))).join('\n')+'\nOnly sampled trending pools are included.',source,rank[0].name)
  }
- let groups=filtered.flatMap(r=>discover([r],['m5','h1','h6','h24'][i]).map(g=>({...g,chain:r.name,share:g.tokens[0].v/g.v}))).sort((a,b)=>b.v-a.v)
+ let groups=filtered.flatMap(r=>discover([r],['m5','h1','h6','h24'][i],board.concepts&&board.at-board.concepts.at<28800000?board.concepts.groups:[]).map(g=>({...g,chain:r.name,share:g.tokens[0].v/g.v}))).sort((a,b)=>b.v-a.v)
  if(!groups.length)return result('No repeated token names in this sample. I’d wait rather than pick a launch theme from a single token.',source)
- const named=groups.filter(g=>(' '+q+' ').includes(' '+g.key+' '))
+ const named=groups.filter(g=>(' '+q+' ').includes(' '+(g.semantic?g.name.toLowerCase():g.key)+' '))
  if(named.length)groups=named
  const balanced=groups.filter(g=>g.tokens.length>=3&&g.share<=.7)
  let g=intent==='launch'&&balanced.length?balanced[0]:groups[0]
- let reason=g.tokens.length+' tokens share this wording. '+g.tokens[0].ticker+' accounts for '+Math.round(g.share*100)+'% of the sampled volume.'
+ let reason=(g.semantic?'AI hypothesis across '+g.tokens.length+' tokens. '+g.semantic+' ':g.tokens.length+' tokens share this wording. ')+g.tokens[0].ticker+' accounts for '+Math.round(g.share*100)+'% of the sampled volume.'
  let ideas=groups.filter(x=>x!==g).slice(0,3).map(x=>x.chain+' · '+x.name+'  '+usd(x.v)).join('\n')
  let lead=intent==='launch'?(balanced.length?'I’d research ':'I’d wait on a launch. The strongest volume match is '):'Top match by volume is '
  return result(lead+g.name+' on '+g.chain+' ('+usd(g.v)+' over '+window+'). '+reason+'\n'+(intent==='launch'?'My research filter looks for at least 3 distinct contracts and no single token above 70%. ':'')+'Shared names alone don’t establish buyer demand.'+(ideas?'\n\nOther matches\n'+ideas:''),source,g.chain)
@@ -390,17 +482,17 @@ $('header').innerHTML='<div><div class="brand"><svg viewBox="0 0 34 32" fill="#f
  let rows=Object.values(sources).flatMap(s=>s.rows||[]).filter(r=>Date.now()-r.posted<=windows[period]&&(cat==='All'||r.group===cat)).sort((a,b)=>b.posted-a.posted)
  records=page?tokenGroups():rows
  data=records.map(r=>palette[[...r.key].reduce((n,x)=>n+x.charCodeAt(0),0)%palette.length])
- id=Math.max(0,records.findIndex(r=>r.key===key))
+ id=Math.max(0,records.findIndex(r=>(r.rowKey||r.key)===key))
  if(!records.length)show=false
  let opts=['All',...(page?board.rows.map(c=>c.name):Object.keys(sources))].map(n=>'<option value="'+esc(n)+'" '+(cat===n?'selected':'')+'>'+esc(n==='All'?(page?'All chains':'All sources'):n)+'</option>').join('')
- let tools='<div class="tools flex"><select aria-label="'+(page?'Chain':'Source')+'" onchange="cat=this.value;render()">'+opts+'</select>'+(page?'':'<button class="info" onclick="coverage()">Feeds</button>')+'<select class="end" aria-label="Time range" onchange="period=this.selectedIndex;render()">'+ranges.map((n,i)=>'<option '+(i===period?'selected':'')+'>'+n+'</option>').join('')+'</select></div>'
- let h='<div class="flex heading"><div><h1>'+titles[page]+'</h1><div class="sub">'+(page?'GeckoTerminal · Ranked by '+ranges[period]+' pool volume · '+time(board.at):status)+' · '+records.length+(page?' narratives':' topics')+'</div></div></div>'
+ let tools='<div class="tools flex"><select aria-label="'+(page?'Chain':'Source')+'" onchange="cat=this.value;key=String();show=false;render();if(page===1)refreshNarratives()">'+opts+'</select>'+(page?'':'<button class="info" onclick="coverage()">Feeds</button>')+'<select class="end" aria-label="Time range" onchange="period=this.selectedIndex;render()">'+ranges.map((n,i)=>'<option '+(i===period?'selected':'')+'>'+n+'</option>').join('')+'</select></div>'
+ let h='<div class="flex heading"><div><h1>'+titles[page]+'</h1><div class="sub">'+(page?'GeckoTerminal · Ranked by '+ranges[period]+' pool volume · Δ vs. prior scan · '+time(board.at):status)+' · '+records.length+(page?' narratives':' topics')+'</div></div></div>'
  let panel=''
  if(records.length){
  let r=records[id]
  panel='<aside><button class="back" onclick="show=false;render();window.scrollTo(0,scroll)">'+I('chevron-left')+' Back to list</button><canvas class="hero" data-i="'+id+'"></canvas><div class="detail"><div class="meta">'+esc(r.group)+'</div><h2>'+esc(r.name)+'</h2><button class="deep" onclick="report()">'+(page?'View all tokens':'View all sources')+' '+I('arrow-up-right')+'</button>'+socialDetail(r,false)+'</div></aside>'
  }
- $('main').innerHTML=h+'<div class="grid '+(show?'show':'')+'"><section>'+tools+(records.map((_,i)=>socialRow(i,i)).join('')||'<p class="paper">'+(page?'No recurring token names or phrases found in this window.':'No topics in this window.')+' Try a longer time range or another source.</p>')+'</section>'+panel+'</div>'
+ $('main').innerHTML=h+'<div class="grid '+(show?'show':'')+'"><section>'+tools+(records.map((_,i)=>socialRow(i,i)).join('')||'<p class="paper">'+(page?'No recurring themes found for '+esc(cat==='All'?'all chains':cat)+' in this window.':'No topics in this window.')+' Try a longer time range or a different filter.</p>')+'</section>'+panel+'</div>'
  document.querySelectorAll('canvas').forEach(c=>art(c,+c.dataset.i,c.className==='hero'))
 }
 function report(){
@@ -408,18 +500,30 @@ function report(){
  D.innerHTML='<div class="flex"><h2>'+esc(r.name)+'</h2><button class="close end" aria-label="Close" onclick="D.close()">'+I('x')+'</button></div>'+socialDetail(r,true)
  D.showModal();D.scrollTop=0
 }
-function go(p){if(p===3)updateAgent();key='';page=p;show=false;cat='All';render();window.scrollTo(0,0)}
-function pick(i){key=records[i].key;scroll=window.scrollY;show=true;render();if(innerWidth<=900){window.scrollTo(0,0);$('.back').focus({preventScroll:true})}else $('.selected .pick').focus({preventScroll:true})}
+let narrativeRequest=0
+async function refreshNarratives(){
+ const request=++narrativeRequest
+ try{
+  const res=await fetch('/feeds',{cache:'no-cache'})
+  if(!res.ok)return
+  const {discovery}=await res.json()
+  if(page!==1||request!==narrativeRequest||!discovery?.board?.rows||discovery.board.at<(board.at||0))return
+  board=nextBoard(discovery.board)
+  if(!D.open&&!navOpen())render()
+ }catch{} // Keep results from the latest successful scan.
+}
+function go(p){if(p===3)updateAgent();key='';page=p;show=false;cat='All';render();if(p===1)refreshNarratives();window.scrollTo(0,0)}
+function pick(i){key=records[i].rowKey||records[i].key;scroll=window.scrollY;show=true;render();if(innerWidth<=900){window.scrollTo(0,0);$('.back').focus({preventScroll:true})}else $('.selected .pick').focus({preventScroll:true})}
 async function load(){
  try{
  let {discovery:a}=await (await fetch('/feeds')).json()
- if(document.activeElement?.matches('.talk input')){sources=a.sources;board=a.board||{rows:[]};volume=a.volume||{};return}
+ if(document.activeElement?.matches('.talk input')){sources=a.sources;board=nextBoard(a.board);volume=a.volume||{};return}
  if(!navOpen()&&!D.open&&!['INPUT','SELECT'].includes(document.activeElement?.tagName)){
  let info=document.getElementById('startup')
  if(!info){info=document.createElement('div');info.id='startup';info.style.cssText='color:#ffae7d;text-align:center;font-size:12px;padding:5px';document.querySelector('header').after(info)}
  info.hidden=!a.startup
  info.textContent=a.startup?'Startup snapshot · '+a.startup.map(k=>k==='directory'?'launchpads and DEXs':k).join(', '):''
- sources=a.sources;board=a.board||{rows:[]};volume=a.volume||{}
+ sources=a.sources;board=nextBoard(a.board);volume=a.volume||{}
  let ok=Object.values(sources).filter(x=>x.at&&!x.error)
  status=ok.length+' feeds · '+(ok.length?time(Math.max(...ok.map(x=>x.at))):'Refreshing…')
  if(page===3)await requestAgent()

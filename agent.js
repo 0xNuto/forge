@@ -1,6 +1,7 @@
 import {review,reports} from "./reports.js"
 import {chat} from "./chat.js"
-import {discover,tokenize} from './matching.js'
+import {semanticScan} from './semantic.js'
+import {narratives,tokenize} from './matching.js'
 const interval=600000
 export function parse(text){
  if(typeof text!=='string'||text.length>800)throw Error('Limit instructions to 800 characters.')
@@ -24,19 +25,20 @@ export function analyze(board,sources,r,at){
  const stories=Object.values(sources).filter(s=>!s.error&&at-s.at<1800000).flatMap(s=>s.rows||[]).filter(x=>at-x.posted<86400000)
  const words=stories.map(s=>phrase(s.name))
  const active=board?.at&&at-board.at<1800000?board.rows:[]
- const rows=active.filter(x=>!r.chains.length||[x.symbol,x.chain,x.name].some(n=>r.chains.includes(n.toLowerCase())))
- const groups=discover(rows,'h24')
+ const allowed=x=>!r.chains.length||[x.symbol,x.chain,x.name].some(n=>String(n).toLowerCase()&&r.chains.includes(String(n).toLowerCase()))
+ const rows=active.filter(allowed)
+ const groups=narratives({...board,rows,prev:board?.prev?.filter(allowed),older:board?.older?.filter(allowed)},'h24')
  const findings=[]
  for(let g of groups){
   if(g.v<r.minimum)continue
-  let hits=stories.filter((s,i)=>words[i].includes(' '+g.key+' '))
+  let hits=stories.filter((s,i)=>words[i].includes(g.semantic?phrase(g.name):' '+g.key+' '))
   if(r.coverage&&!hits.length)continue
   let content=phrase([g.name,...g.tokens.map(t=>t.name+' '+t.ticker),...hits.map(h=>h.name)].join(' '))
   if(r.exclude.some(x=>content.includes(phrase(x))))continue
   let priority=r.prefer.some(x=>content.includes(phrase(x)))
-  findings.push({name:g.name,key:g.key,priority,v:g.v,total:g.tokens.length,coverage:hits.length,hits:hits.slice(0,3).map(h=>({posts:h.posts.slice(0,1)})),tokens:g.tokens.slice(0,6).map(({ticker,name,chain,address,v,dex,network,pool,move,depth,matches})=>({ticker,name,chain,address,v,dex,network,pool,move,depth,match:matches.get(g.key)}))})
+  findings.push({name:g.name,key:g.key,signals:{concept:g.semantic,changePct:g.delta==null?null:+g.delta.toFixed(2),trend:g.direction,rotation:g.rotation,crowding:g.crowding},parts:g.parts,priority,v:g.v,total:g.tokens.length,coverage:hits.length,hits:hits.slice(0,3).map(h=>({posts:h.posts.slice(0,1)})),tokens:g.tokens.slice(0,6).map(({ticker,name,chain,address,v,dex,network,pool,move,depth,matches})=>({ticker,name,chain,address,v,dex,network,pool,move,depth,match:matches.get(g.key)}))})
  }
- findings.sort((a,b)=>b.priority-a.priority||b.coverage-a.coverage||b.v-a.v)
+ findings.sort((a,b)=>b.priority-a.priority||Number(b.parts.some(p=>p.distinct>=2))-Number(a.parts.some(p=>p.distinct>=2))||b.coverage-a.coverage||b.v-a.v)
  const top=findings.slice(0,12)
  while(JSON.stringify(top).length>46000)top.pop()
  return {at,market:board?.at,stories:stories.length,count:findings.length,covered:findings.filter(g=>g.coverage).length,top:top[0]?.name||'',warning:!active.length?'Waiting for fresh market data':!rows.length?'No selected chains reporting':!stories.length?'No fresh social data':'',findings:top}
@@ -59,7 +61,10 @@ export async function scan(env,manual=false,now=Date.now()){
  const b=analyze(board,social?.sources||{},parse(s.instructions),now)
  const {findings,...summary}=b
  await db.batch([db.prepare('INSERT OR IGNORE INTO scans VALUES(?,?,?)').bind(now,JSON.stringify(summary),JSON.stringify(findings)),db.prepare('DELETE FROM scans WHERE at < ?').bind(now-14*86400000)])
- if(!manual&&env.AI&&!board?.error)await review(env,b)
+ if(!manual&&env.AI&&!board?.error){
+  if(board?.rows?.length&&now-board.at<900000)await semanticScan(env,board).catch(()=>console.warn('Concept discovery unavailable'))
+  await review(env,b)
+ }
 }
 export async function agent(req,env,local=false){
  const db=env.MEMORY,url=new URL(req.url)
