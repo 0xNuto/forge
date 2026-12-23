@@ -1,1 +1,1 @@
-{"name":"forge-alnuto-public","private":true,"type":"module","scripts":{"test":"node --test test.mjs","build":"npm test && wrangler deploy --dry-run","deploy":"wrangler deploy","dev":"wrangler dev --test-scheduled"},"devDependencies":{"wrangler":"4.177.0"}}
+{"name":"forge-alnuto-public","private":true,"type":"module","scripts":{"test":"node --test test.mjs","build":"npm test && node snapshot.mjs && wrangler deploy --dry-run","deploy":"wrangler deploy","dev":"wrangler dev --test-scheduled"},"devDependencies":{"wrangler":"4.177.0"}}

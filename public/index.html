@@ -223,6 +223,10 @@ async function load(){
  try{
  let {discovery:a}=await (await fetch('/feeds')).json()
  if(!D.open&&!['INPUT','SELECT'].includes(document.activeElement?.tagName)){
+ let info=document.getElementById('startup')
+ if(!info){info=document.createElement('div');info.id='startup';info.style.cssText='color:#ffae7d;text-align:center;font-size:12px;padding:5px';document.querySelector('header').after(info)}
+ info.hidden=!a.startup
+ info.textContent=a.startup?'Startup snapshot · '+a.startup.join(', '):''
  sources=a.sources;board=a.board||{rows:[]};volume=a.volume||{}
  let ok=Object.values(sources).filter(x=>x.at&&!x.error)
  status=ok.length+' feeds · '+(ok.length?time(Math.max(...ok.map(x=>x.at))):'Refreshing…')

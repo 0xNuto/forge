@@ -5,3 +5,4 @@ node_modules/
 dist/
 *.key
 private/
+public/startup.json

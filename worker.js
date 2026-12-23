@@ -8,7 +8,17 @@ export default {
   if(cached)return cached
   let [social,volume,board]=await Promise.all(['social','volume','board'].map(k=>env.FEEDS.get(k)))
   let sources=JSON.parse(social||'{}').sources||{}
-  let out=new Response('{"discovery":{"sources":'+JSON.stringify(sources)+',"volume":'+(volume||'{}')+',"board":'+(board||'{"rows":[]}')+'}}',{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=45','X-Content-Type-Options':'nosniff'}})
+  let fallback=[]
+  if(env.ASSETS&&(!Object.values(sources).some(s=>s.at)||!volume||!board||!JSON.parse(board).rows?.length)){
+    const asset=await env.ASSETS.fetch(new URL('/startup.json',url).href)
+    if(asset.ok){
+      const initial=await asset.json()
+      if(!Object.values(sources).some(s=>s.at)){sources=initial.sources;fallback.push('topics')}
+      if(!volume){volume=JSON.stringify(initial.volume);fallback.push('directory')}
+      if(!board||!JSON.parse(board).rows?.length){board=JSON.stringify(initial.board);fallback.push('market')}
+    }
+  }
+  let out=new Response('{"discovery":{'+(fallback.length?'"startup":'+JSON.stringify(fallback)+',':'')+'"sources":'+JSON.stringify(sources)+',"volume":'+(volume||'{}')+',"board":'+(board||'{"rows":[]}')+'}}',{headers:{'Content-Type':'application/json','Cache-Control':'public, max-age=45','X-Content-Type-Options':'nosniff'}})
   if(social&&volume&&board)ctx.waitUntil(caches.default.put(key,out.clone()))
   return out
  },
