@@ -142,46 +142,87 @@ data[i][7].split('/').forEach((s,y)=>[...s].forEach((v,x)=>{if(+v)rect((wide?125
 function modal(t,html){D.innerHTML='<div class="flex"><h2>'+t+'</h2><button class="close end" aria-label="Close" onclick="D.close()">'+I('x')+'</button></div>'+html;D.showModal();D.querySelector('input').focus()}
 let records=[],data=[],page=0,show=false,period=3,id=0,cat='All',scroll=0,status='Connecting…',key=''
 const ranges=['5m','1h','6h','24h'],names={},titles=['Trending Topics','Trending Narratives','Volume']
-const themes=[
- ['AI & agents',/\b(ai|agent|agents|gpt|llm|claude|openai|artificial intelligence|virtuals|griffain|aixbt|elizaos|venice|robotics|chatbot)\b|skyai|ai16z|agentic|人工智能/i],
- ['Tokenized stocks',/\b(xstock\w*|tokenized stock|tesla|nvidia|microsoft|apple|coinbase stock|alphabet|metac|nvdac|tslac|nvdax|tslax)\b/i],
- ['Dog memes',/doge|shib|floki|inu\b|pup|dog|bonk|wifhat|ryoshi|犬|狗/i],
- ['Cat memes',/kitty|kitten|meow|popcat|\bcat\w*\b|猫/i],
- ['Frogs & Pepe',/pepe|frog|fwog|apu\b|青蛙/i],
- ['Political memes',/trump|biden|maga\b|politifi|melania|president/i],
- ['Seasonal memes',/christmas|grinch|santa|xmas|halloween|new year/i],
- ['Gaming',/gamefi|gaming|\bgame\w*|esports|metaverse/i],
- ['Privacy',/\b(privacy|zcash|monero|tornado cash|zec|xmr)\b/i],
- ['DeFi & exchanges',/\bswap|swap\b|lending|finance|aerodrome|uniswap|pancake|aave|jupiter|yield|defi|morpho|curve dao/i],
- ['Stablecoins',/\b(usdc|usdt|dai|usde|usds|usd1|pyusd|tether|stablecoin)\b/i],
- ['Network & wrapped assets',/\b(weth|wbtc|eth|sol|bitcoin|btc|bnb|wsol|ethereum|solana|avalanche|wrapped|arbitrum|polygon|icp)\b/i],
- ['Meme culture',/meme|wojak|chad|bobo|pengu|lobster|龙虾|fartcoin|mog coin/i]
-]
+// Only grammatical and generic token metadata are excluded. Labels come from each scan.
+const filler=new Set('and for from the this that of on by to with in is it an a our your you my its com www org io app token tokens coin coins official real original new version protocol finance network wrapped bridged bridge exchange governance blockchain smart chain mainnet erc20 bep20 spl test inc corporation pbc ltd usd'.split(' '))
+function tokenize(text){
+ return String(text||'').normalize('NFKC').slice(0,150)
+  .replace(/['’]s\b/gi,'').replace(/(\p{Ll})(\p{Lu})/gu,'$1 $2')
+  .replace(/(\p{Lu})(\p{Lu}\p{Ll})/gu,'$1 $2')
+  .match(/[\p{L}\p{M}\p{N}]+/gu)||[]
+}
+function extractTokens(rows,field){
+ const contracts=new Map(),seen=new Set()
+ for(const chain of rows){
+  if(cat!=='All'&&chain.name!==cat)continue
+  for(const p of chain.pools||[]){
+   const v=Number(p.vol?.[field]),pool=chain.chain+':'+p.pool
+   if(!Number.isFinite(v)||v<=0||!p.address||!p.pool||seen.has(pool))continue
+   seen.add(pool)
+   const id=chain.chain+':'+p.address
+   let t=contracts.get(id)||{id,chain:chain.name,network:chain.chain,v:0,top:0,pairs:0}
+   if(v>t.top)Object.assign(t,p,{top:v,move:p.change?.[field]})
+   t.pairs++;t.v+=v
+   contracts.set(id,t)
+  }
+ }
+ return [...contracts.values()].sort((a,b)=>b.v-a.v)
+}
+function discover(rows,field){
+ const contracts=extractTokens(rows,field),index=new Map()
+ for(const t of contracts){
+  t.identity=tokenize(t.name||t.ticker).join('').toLowerCase().replace(/(token|coin)$/,'')
+  t.matches=new Map()
+  for(const text of [t.name,t.ticker]){
+   const parts=tokenize(text)
+   for(let i=0;i<parts.length;i++){
+    for(let j=i;j<Math.min(parts.length,i+4);j++){
+     let word=parts[j],phrase=parts.slice(i,j+1).join(' '),key=phrase.toLowerCase()
+     if(filler.has(word.toLowerCase())||/^v?\d+$/i.test(word))break
+     if(word.length<2||phrase.length>48)continue
+     if(i===j&&word.length<3&&!/^[A-Z]{2}$|\p{Script=Han}/u.test(word))continue
+     if(!index.has(key))index.set(key,{name:phrase,key,members:new Set()})
+     index.get(key).members.add(t)
+     t.matches.set(key,phrase)
+    }
+   }
+  }
+ }
+ // Match joined tickers only against roots already seen as a standalone term.
+ for(const t of contracts){
+  const ticker=String(t.ticker).normalize('NFKC').replace(/^\$/,'').toLowerCase()
+  for(const [key,c] of index){
+   if(key.length<4||key.includes(' ')||ticker.length<key.length+2||c.members.has(t))continue
+   if(ticker.startsWith(key)||ticker.endsWith(key)){
+    c.members.add(t);t.matches.set(key,t.ticker)
+   }
+  }
+ }
+ const results=[]
+ for(const c of [...index.values()].sort((a,b)=>b.members.size-a.members.size||b.key.length-a.key.length)){
+  if(new Set([...c.members].map(t=>t.identity)).size<2)continue
+  if(results.some(g=>g.tokens.length===c.members.size&&g.tokens.every(t=>c.members.has(t))))continue
+  const tokens=contracts.filter(t=>c.members.has(t)),v=tokens.reduce((s,t)=>s+t.v,0)
+  const count=new Set(tokens.map(t=>t.chain)).size
+  results.push({name:c.name,key:c.key,tokens,v,group:tokens.length+' tokens · '+count+' chain'+(count===1?'':'s'),posts:tokens.map(t=>({title:t.ticker+' '+t.name+' '+t.address}))})
+ }
+ return results.sort((a,b)=>b.v-a.v)
+}
 function tokenGroups(){
- const groups=new Map(),field=['m5','h1','h6','h24'][period]
- for(let chain of board.rows){
- if(cat!=='All'&&chain.name!==cat)continue
- for(let p of chain.pools||[]){
- if(p.vol[field]==null||!(+p.vol[field]>0))continue
- let label=themes.find(([,pattern])=>pattern.test(p.name+' '+p.ticker))?.[0]||'Unclassified tokens'
- if(!groups.has(label))groups.set(label,new Map())
- let bucket=groups.get(label),key=chain.chain+':'+p.address
- let token=bucket.get(key)||{...p,chain:chain.name,v:0,network:chain.chain,top:-1,pairs:0}
- token.v+=+p.vol[field];token.pairs++
- if(+p.vol[field]>token.top)Object.assign(token,{...p,top:+p.vol[field],move:p.change?.[field]})
- bucket.set(key,token)
+ const field=['m5','h1','h6','h24'][period]
+ const groups=discover(board.rows,field)
+ const previous=(board.prev||[]).filter(c=>c.pools&&board.rows.some(r=>r.symbol===c.symbol))
+ if(previous.length&&board.at>board.prevAt&&board.at-board.prevAt<900000){
+  const known=new Set(discover(previous,field).map(g=>g.key))
+  for(const g of groups)if(!known.has(g.key)&&g.tokens.every(t=>previous.some(c=>c.chain===t.network))){
+   g.group+=' · New this scan'
+  }
  }
- }
- return [...groups].map(([name,bucket])=>{
- let tokens=[...bucket.values()].sort((a,b)=>b.v-a.v),v=tokens.reduce((s,t)=>s+t.v,0)
- let count=new Set(tokens.map(x=>x.chain)).size
- return {name,key:name,tokens,v,group:tokens.length+' token'+(tokens.length===1?'':'s')+' · '+count+' chain'+(count===1?'':'s'),posts:tokens.map(t=>({title:t.ticker+' '+t.name+' '+t.address}))}
- }).sort((a,b)=>Number(a.name.startsWith('Unclassified'))-Number(b.name.startsWith('Unclassified'))||b.v-a.v)
+ return groups
 }
 function tokenDetail(r,full){
-return '<p>'+ranges[period]+' volume · <b>'+cash(r.v)+'</b></p><small>Matched by token name and symbol. Volume includes sampled pools only. Price change and liquidity use the highest-volume pool for each token.</small>'+r.tokens.slice(0,full?r.tokens.length:5).map(t=>{
+return '<p>'+ranges[period]+' volume · <b>'+cash(r.v)+'</b></p><small>Shared name or ticker text across distinct token names. Themes can overlap. Volume covers sampled pools only. Price and liquidity use each token’s busiest pool.</small>'+r.tokens.slice(0,full?r.tokens.length:5).map(t=>{
 let m=t.move==null?'—':(Number(t.move)>0?'+':'')+num(t.move)+'%'
-return '<div class="post"><div class="flex"><b>'+esc(t.ticker)+'</b><b class="end">'+cash(t.v)+'</b></div><small>'+esc(t.name)+' · '+esc(t.chain)+' · '+esc(t.dex)+'</small><div class="flex"><small>Liquidity '+cash(t.depth)+'</small><span class="end '+(t.move<0?'neg':'pos')+'">'+m+'</span></div><small style="user-select:all">'+esc(t.address)+'</small>'+link('https://www.geckoterminal.com/'+t.network+'/pools/'+t.pool,'Open pool')+'</div>'
+return '<div class="post"><div class="flex"><b>'+esc(t.ticker)+'</b><b class="end">'+cash(t.v)+'</b></div><small>'+esc(t.name)+' · '+esc(t.chain)+' · '+esc(t.dex)+'</small><small style="display:block;color:#ffad86">Matched “'+esc(t.matches.get(r.key))+'”</small><div class="flex"><small>Liquidity '+cash(t.depth)+'</small><span class="end '+(t.move<0?'neg':'pos')+'">'+m+'</span></div><small style="user-select:all">'+esc(t.address)+'</small>'+link('https://www.geckoterminal.com/'+t.network+'/pools/'+t.pool,'Open pool')+'</div>'
 }).join('')
 }
 function render(){
@@ -196,13 +237,13 @@ $('header').innerHTML='<div><div class="brand"><svg viewBox="0 0 34 32" fill="#f
  if(!records.length)show=false
  let opts=['All',...(page?board.rows.map(c=>c.name):Object.keys(sources))].map(n=>'<option value="'+esc(n)+'" '+(cat===n?'selected':'')+'>'+esc(n==='All'?(page?'All chains':'All sources'):n)+'</option>').join('')
  let tools='<div class="tools flex"><select aria-label="'+(page?'Chain':'Source')+'" onchange="cat=this.value;render()">'+opts+'</select>'+(page?'':'<button class="info" onclick="coverage()">Feeds</button>')+'<select class="end" aria-label="Time range" onchange="period=this.selectedIndex;render()">'+ranges.map((n,i)=>'<option '+(i===period?'selected':'')+'>'+n+'</option>').join('')+'</select></div>'
- let h='<div class="flex heading"><div><h1>'+titles[page]+'</h1><div class="sub">'+(page?'GeckoTerminal · Trending pools · '+time(board.at):status)+' · '+records.length+(page?' narratives':' topics')+'</div></div></div>'
+ let h='<div class="flex heading"><div><h1>'+titles[page]+'</h1><div class="sub">'+(page?'GeckoTerminal · Ranked by '+ranges[period]+' pool volume · '+time(board.at):status)+' · '+records.length+(page?' narratives':' topics')+'</div></div></div>'
  let panel=''
  if(records.length){
  let r=records[id]
  panel='<aside><button class="back" onclick="show=false;render();window.scrollTo(0,scroll)">'+I('chevron-left')+' Back to list</button><canvas class="hero" data-i="'+id+'"></canvas><div class="detail"><div class="meta">'+esc(r.group)+'</div><h2>'+esc(r.name)+'</h2><button class="deep" onclick="report()">'+(page?'View all tokens':'View all sources')+' '+I('arrow-up-right')+'</button>'+socialDetail(r,false)+'</div></aside>'
  }
- $('main').innerHTML=h+'<div class="grid '+(show?'show':'')+'"><section>'+tools+(records.map((_,i)=>socialRow(i,i)).join('')||'<p class="paper">'+(page?'No active token pools in this window.':'No topics in this window.')+' Try a longer time range or another source.</p>')+'</section>'+panel+'</div>'
+ $('main').innerHTML=h+'<div class="grid '+(show?'show':'')+'"><section>'+tools+(records.map((_,i)=>socialRow(i,i)).join('')||'<p class="paper">'+(page?'No recurring token names or phrases found in this window.':'No topics in this window.')+' Try a longer time range or another source.</p>')+'</section>'+panel+'</div>'
  document.querySelectorAll('canvas').forEach(c=>art(c,+c.dataset.i,c.className==='hero'))
 }
 function report(){
