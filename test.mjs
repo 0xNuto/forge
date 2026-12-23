@@ -42,3 +42,71 @@ test('new matches depend on a prior scan of the same network',()=>{
  b.prev=[row]
  assert.doesNotMatch(groups(b,0,'All')[0].group,/New this scan/)
 })
+import {parse,analyze,scan,agent} from './agent.js'
+import {DatabaseSync} from 'node:sqlite'
+test('agent obeys instructions and refuses unsupported commands',()=>{
+ const now=Date.now()
+ const b={at:now,rows:[{...chain('SOL',[token('Space Axe','a'),token('Space Star','b')]),symbol:'SOL'}]}
+ const s={x:{at:now,rows:[{name:'Space rocks',posted:now,posts:[]}]}}
+ const run=text=>analyze(b,s,parse(text),now)
+ assert.equal(run('Prefer: rocks\nChains: SOL\nRequire coverage: yes').findings[0].priority,true)
+ for(let text of ['Min volume: 300','Exclude: rocks','Chains: ETH'])assert.equal(run(text).count,0)
+ assert.throws(()=>parse('buy something'))
+})
+test('schedule, retention, access control and pause survive separate requests',async()=>{
+ const db=new DatabaseSync(':memory:')
+ db.exec(fs.readFileSync('migrations/0001_agent.sql','utf8'))
+ const env={AGENT_SECRET:'x'.repeat(48),MEMORY:{prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})}},batch:qs=>qs.map(q=>q.run())},FEEDS:{get:async()=>null}}
+ const url='https://forge.alnuto.site/agent',now=Date.now()
+ const save=(secret,paused)=>agent(new Request(url,{method:'POST',headers:{origin:new URL(url).origin,authorization:'Bearer '+secret,'content-type':'application/json'},body:JSON.stringify({action:'save',instructions:'Prefer: robots',paused})}),env)
+ assert.equal((await save('bad',true)).status,403)
+ await scan(env,false,now-16*86400000)
+ await scan(env,false,now)
+ await scan(env,false,now)
+ await save(env.AGENT_SECRET,true)
+ await scan(env,false,now+600000)
+ let a=await (await agent(new Request(url),env)).json()
+ assert.equal(a.history.length,1);assert.equal(a.instructions,undefined);assert.equal(a.paused,true)
+ await save(env.AGENT_SECRET,false)
+ await scan(env,false,now+600000)
+ assert.equal((await (await agent(new Request(url),env)).json()).history.length,2)
+})
+
+test('Market chat distinguishes DEX totals from sampled follow-ups and rejects stale data',()=>{
+ const ask=Function('question','context','inputs',html.slice(html.indexOf('function answerMarket'),html.indexOf('let dialogTurns'))+';return answerMarket(question,context,inputs)')
+ const now=Date.now()
+ const inputs={now,volume:{at:now,rows:{chains:[{name:'Base',v:300},{name:'Solana',v:500}]}},board:{at:now,rows:[{name:'Base',stats:[{}, {v:30}]}]}}
+ const first=ask('Which chain has the best volume?',{},inputs)
+ assert.equal(first.context.lead,'Solana')
+ const next=ask('what about the last hour?',first.context,inputs)
+ assert.equal(next.context.lead,'Base')
+ assert.match(next.text,/sampled/)
+ inputs.now+=7200000
+ assert.match(ask('volume today',{},inputs).text,/fresh/)
+})
+test('Market chat flags concentrated narrative volume and explains its filter',()=>{
+ const ask=Function('question','context','inputs',html.slice(html.indexOf('function answerMarket'),html.indexOf('let dialogTurns'))+';return answerMarket(question,context,inputs)')
+ const inputs={volume:{},board:{at:Date.now(),rows:[{name:'Solana'}]},discover:()=>[{name:'Robots',key:'robots',v:100,tokens:[{ticker:'BOT',v:90},{v:5},{v:5}]}]}
+ const a=ask('which narra and chain would you advise me to launch on?',{},inputs)
+ assert.match(a.text,/wait/)
+ assert.match(a.text,/90%/)
+ assert.match(ask('why?',a.context,inputs).text,/70%/)
+})
+
+test('Workers AI receives owner questions and bounded context only',async()=>{
+ const secret='q'.repeat(40)
+ let calls=0
+ const env={AGENT_SECRET:secret,MEMORY:{prepare:()=>({first:()=>null})},AI:{run:async(model,{messages})=>{
+   calls++
+   assert.ok(!JSON.stringify(messages).includes(secret))
+   assert.deepEqual(messages.map(m=>m.role),['system','user','assistant','user'])
+   return {response:'Example answer'}
+ }}}
+ const ask=(key,question='Why?')=>agent(new Request('https://forge.alnuto.site/agent',{method:'POST',headers:{origin:'https://forge.alnuto.site',authorization:'Bearer '+key,'content-type':'application/json'},body:JSON.stringify({action:'chat',question,history:[{q:'Volume?',text:'Base'}],snapshot:'Sample'})}),env)
+ assert.equal((await ask('wrong')).status,403)
+ assert.equal((await ask(secret,'x'.repeat(501))).status,400)
+ assert.equal((await (await ask(secret)).json()).text,'Example answer')
+ assert.equal(calls,1)
+ env.AI.run=async()=>{throw Error('Quota')}
+ assert.equal((await ask(secret)).status,503)
+})

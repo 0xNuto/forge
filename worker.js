@@ -1,7 +1,9 @@
+import {agent,scan} from './agent.js'
 import {refresh} from './collect.js'
 export default {
  async fetch(req,env,ctx){
   const url=new URL(req.url)
+  if(url.pathname==='/agent')return agent(req,env)
   if(url.pathname!=='/feeds'||req.method!=='GET')return new Response('Not found',{status:404})
   const key=new Request(url.origin+'/feeds')
   let cached=await caches.default.match(key)
@@ -23,6 +25,7 @@ export default {
   return out
  },
  async scheduled(event,env){
+  if(event.cron==='1-59/10 * * * *')return scan(env)
   const job=event.cron.startsWith('*/3')?'board':event.cron.startsWith('*/5')?'social':'volume'
   const state=job==='volume'?{}:await env.FEEDS.get(job,'json')||{rows:[],sources:{},seen:{}}
   let value=await refresh(env,job,state)

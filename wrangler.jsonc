@@ -5,7 +5,9 @@
 "workers_dev":false,
 "preview_urls":false,
 "routes":[{"pattern":"forge.alnuto.site","custom_domain":true}],
+"ai":{"binding":"AI"},
 "assets":{"directory":"./public","binding":"ASSETS"},
 "kv_namespaces":[{"binding":"FEEDS"}],
-"triggers":{"crons":["*/3 * * * *","*/5 * * * *","2,17,32,47 * * * *"]}
+"d1_databases":[{"binding":"MEMORY","database_name":"forge-agent-memory"}],
+"triggers":{"crons":["1-59/10 * * * *","*/3 * * * *","*/5 * * * *","2,17,32,47 * * * *"]}
 }
