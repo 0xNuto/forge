@@ -110,3 +110,41 @@ test('Workers AI receives questions without an application login and bounded con
  env.AI.run=async()=>{throw Error('Quota')}
  assert.equal((await ask(origin)).status,503)
 })
+
+import {review,reports,memory} from './reports.js'
+test('offline reviews deduplicate, recall recommendations in reports and chat, and preserve scans on AI failure',async()=>{
+ const db=new DatabaseSync(':memory:')
+ db.exec(fs.readFileSync('migrations/0001_agent.sql','utf8'))
+ const prompts=[]
+ let now=Math.floor(Date.now()/7200000)*7200000-7200000
+ let board={at:now,rows:[chain('SOL',[token('Space Axe','a'),token('Space Star','b')])]}
+ const env={MEMORY:{prepare(sql){const q=db.prepare(sql);let args=[];return {bind(...a){args=a;return this},first:()=>q.get(...args),run:()=>q.run(...args),all:()=>({results:q.all(...args)})}},batch:qs=>qs.map(q=>q.run())},FEEDS:{get:k=>k==='board'?board:null},AI:{run:async(model,opts)=>{
+   prompts.push(JSON.parse(opts.messages.at(-1).content))
+   return {response:'Watch Space on SOL'}
+ }}}
+ await scan(env,true,now-600000)
+ assert.equal(prompts.length,0)
+ await scan(env,false,now)
+ const brief=analyze(board,{},parse(''),now)
+ await review(env,brief)
+ assert.equal(prompts.length,1)
+ assert.equal(prompts[0].shortlist[0].largestPct,50)
+ now+=7200000
+ await scan(env,false,now)
+ assert.equal(prompts.length,1)
+ board.at=now+600000
+ await Promise.all([review(env,analyze(board,{},parse(''),board.at)),review(env,analyze(board,{},parse(''),board.at))])
+ assert.equal(prompts.length,2)
+ assert.equal(prompts[1].prior[0].note,'Watch Space on SOL')
+ const url='https://forge.alnuto.site/agent'
+ await agent(new Request(url,{method:'POST',headers:{origin:new URL(url).origin,'Content-Type':'application/json'},body:JSON.stringify({action:'chat',question:'What did you recommend?',snapshot:''})}),env)
+ assert.equal(prompts[2].previousResearch[0].note,'Watch Space on SOL')
+ env.AI.run=async()=>{throw Error('quota')}
+ board.at=now+7200000
+ await scan(env,false,board.at)
+ assert.equal((await reports(env.MEMORY,12,board.at))[0].state,'failed')
+ assert.equal(db.prepare('SELECT max(at) AS at FROM scans').get().at,board.at)
+ assert.equal((await memory(env.MEMORY,board.at)).length,2)
+ assert.equal((await memory(env.MEMORY,board.at+15*86400000)).length,0)
+ db.close()
+})

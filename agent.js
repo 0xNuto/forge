@@ -1,3 +1,4 @@
+import {review,reports} from "./reports.js"
 import {chat} from "./chat.js"
 import {discover,tokenize} from './matching.js'
 const interval=600000
@@ -58,6 +59,7 @@ export async function scan(env,manual=false,now=Date.now()){
  const b=analyze(board,social?.sources||{},parse(s.instructions),now)
  const {findings,...summary}=b
  await db.batch([db.prepare('INSERT OR IGNORE INTO scans VALUES(?,?,?)').bind(now,JSON.stringify(summary),JSON.stringify(findings)),db.prepare('DELETE FROM scans WHERE at < ?').bind(now-14*86400000)])
+ if(!manual&&env.AI&&!board?.error)await review(env,b)
 }
 export async function agent(req,env,local=false){
  const db=env.MEMORY,url=new URL(req.url)
@@ -81,5 +83,5 @@ export async function agent(req,env,local=false){
  const history=(await db.prepare('SELECT summary FROM scans ORDER BY at DESC LIMIT 30').all()).results.map(x=>JSON.parse(x.summary))
  const at=Number(url.searchParams.get('at'))||history[0]?.at
  const row=at?await db.prepare('SELECT summary,detail FROM scans WHERE at=?').bind(at).first():null
- return result({local,ai:!!env.AI,paused:!!s.paused,instructions:s.instructions,history,brief:row?{...JSON.parse(row.summary),findings:JSON.parse(row.detail)}:null})
+ return result({reports:env.AI?await reports(db):[],local,ai:!!env.AI,paused:!!s.paused,instructions:s.instructions,history,brief:row?{...JSON.parse(row.summary),findings:JSON.parse(row.detail)}:null})
 }
