@@ -80,9 +80,9 @@ const chains={solana:['SOL','Solana','#a284ff'],eth:['ETH','Ethereum','#7ba1ff']
  let rows=[]
  for(let [chain,[symbol,name,color]] of Object.entries(chains)){
  try{
- let a=await fetch('https://api.geckoterminal.com/api/v2/networks/'+chain+'/trending_pools',{signal:AbortSignal.timeout(8000)})
+ let a=await fetch('https://api.geckoterminal.com/api/v2/networks/'+chain+'/trending_pools?include=base_token',{signal:AbortSignal.timeout(8000)})
  if(!a.ok)throw Error()
- let {data}=await a.json()
+ let {data,included=[]}=await a.json()
  if(!data.length)throw Error()
  let stats=['m5','h1','h6','h24'].map((key,i)=>{
  let v=0,b=0,s=0,t=0,n=0,ct=0
@@ -94,11 +94,19 @@ const chains={solana:['SOL','Solana','#a284ff'],eth:['ETH','Ethereum','#7ba1ff']
  }
  return {v,b,s,t:ct===data.length?t:null,n}
  })
- rows.push({chain,symbol,name,color,stats,size:data.length})
+ let pools=data.flatMap(p=>{
+ const v=p.attributes,id=p.relationships?.base_token?.data?.id
+ const t=included.find(x=>x.id===id)?.attributes
+ const address=t?.address||id?.slice(chain.length+1)
+ if(!address||!/^\w+$/.test(address)||!/^\w+$/.test(v.address))return []
+ const ticker=t?.symbol||v.name.split(' / ')[0]
+ return [{address,ticker,name:t?.name||ticker,pool:v.address,dex:p.relationships?.dex?.data?.id||'',depth:v.reserve_in_usd,cap:v.market_cap_usd,vol:v.volume_usd,change:v.price_change_percentage}]
+ })
+ rows.push({chain,symbol,name,color,pools,stats,size:data.length})
  }catch{console.log('Board unavailable',chain)}
  await new Promise(r=>setTimeout(r,4200))
  }
- if(rows.length)board={rows,at:Date.now(),prev:board.rows,prevAt:board.at}
+ if(rows.length)board={rows,at:Date.now(),prev:board.rows.map(({symbol,stats})=>({symbol,stats})),prevAt:board.at}
  board.tried=Date.now()
 
 return board
